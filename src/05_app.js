@@ -21,7 +21,7 @@
       lastDay: '',
       levelStars: {},              // 关卡id → 历史最高星
       hanziSeen: {},               // 认过的字
-      mulDone: {},                 // 背熟的乘法口诀 key
+      mulDone: {},                 // 点过的乘法口诀 key
       traced: {},                  // 写过的字（描红写满一格才算）→ {字:1}
       traceStars: 0,               // 已经因写字发出去的星星数，防重复发
       wrong: [],                   // 错题本 [{q,a,why,t}]
@@ -421,7 +421,7 @@
     ]
   };
   // 每个孩子自己的下一步。先复习没答对的，再根据今天已过的关卡推荐数学和认字。
-  function renderMission(p) {
+  function renderMission(p, pending) {
     const task = document.getElementById('home-task');
     const offer = (icon, hint, name, fn) => {
       document.getElementById('task-icon').textContent = icon;
@@ -429,10 +429,9 @@
       document.getElementById('task-title').textContent = name;
       task.onclick = () => { sfx.tap(); fn(); };
     };
-    const pending = reviewable(p.wrong).filter(w => !w.reviewed);
     if (pending.length) {
       const batch = pending.slice(0, 5);
-      return offer('🎯', '还有 ' + pending.length + ' 道待复习', '再练 ' + batch.length + ' 道同类题',
+      return offer('🎯', '还有 ' + pending.length + ' 道待复习', '再练 ' + batch.length + ' 道题',
         () => startReview(batch, goHome));
     }
     const done = gateState().keys, levels = LEVELS[S.cur].math;
@@ -460,6 +459,7 @@
     document.getElementById('st-star').textContent = p.stars;
     document.getElementById('st-streak').innerHTML = streak() + '<span class="u">天</span>';
 
+    const pending = reviewable(p.wrong).filter(w => !w.reviewed);
     const grid = document.getElementById('home-mods');
     grid.innerHTML = '';
     const gi = gateCheck();                       // 顺手把"刚打开门"那一刻的撒花补上
@@ -476,10 +476,14 @@
         if (locked) { gatePrompt(gi); return; }    // 老曾要的：直接点就提示"先学习 21 分钟"
         route(m.goto);
       };
-      grid.appendChild(el);
+      if (m.goto === 'stars' && pending.length) {
+        el.classList.add('review-link');
+        el.setAttribute('aria-describedby', 'task-kicker');
+        grid.prepend(el);
+      } else grid.appendChild(el);
     });
 
-    renderMission(p);
+    renderMission(p, pending);
     const td = document.getElementById('home-today');
     const rows = Object.keys(p.days).filter(d => p.days[d] > 0).sort().slice(-7).reverse()
       .map(d => '<div class="list-row"><span class="k">' + esc(d) + '</span><span class="v">' +
@@ -908,14 +912,18 @@
       return s.k === 'mul' && S.cur === 'da';
     });
   }
-  function startReview(items, backFn) {
+  const reviewGroup = (s, groups) => s.group && groups.find(g =>
+    g.key === s.group && g.words.some(x => x.z === s.z));
+  function startReview(items, backFn, focus) {
+    let groups;
     const list = reviewable(items).map(w => {
       const s = w.src;
       let q;
       if (s.k === 'hanzi') {
         const pool = hanziPool();
         // 分组题保留原字表及其读音，老存档缺分组时仍进综合认字账。
-        const group = s.group && allHanziGroups().find(g => g.key === s.group && g.words.some(x => x.z === s.z));
+        if (!groups) groups = allHanziGroups();
+        const group = reviewGroup(s, groups);
         const word = (group ? group.words : pool).find(x => x.z === s.z);
         q = hanziQFactory(pool, group ? group.key : 'hanzi_quiz').one(word);
       } else if (s.k === 'math') {
@@ -929,7 +937,7 @@
       return q;
     });
     if (!list.length) return toast('这些题暂时出不了');
-    startQuiz({ title: '🎯 再练错题', key: 'wrong_redo', list, backFn });
+    startQuiz({ title: focus ? focus.title : '🎯 再练错题', key: 'wrong_redo', list, backFn, focus });
   }
   function correctionHtml(w) {
     return '<div class="item"><b>' + esc(w.q) + '</b><br>' +
@@ -975,13 +983,22 @@
       (cfg.key ? '<br><span style="font-size:13px;color:var(--ink3)">' +
         (best > 0 ? '这一关历史最好：' + '⭐'.repeat(best) : '这一关还没拿到星星，再来一次就有了') +
         '</span>' : '');
+    const progress = document.getElementById('rs-progress');
+    progress.classList.toggle('hide', !cfg.focus);
+    progress.onclick = null;
+    if (cfg.focus) {
+      const left = cfg.focus.items.filter(w => !w.reviewed).length;
+      document.getElementById('rs-detail').textContent = '答对 ' + right + ' / ' + n + ' 题 · ' +
+        (left ? '这组还剩 ' + left + ' 道' : '这组都答对啦！');
+      progress.onclick = () => { sfx.tap(); cfg.backFn(); };
+    }
     const batch = reviewable(Q.wrongs.map(w => w.entry));
     const review = document.getElementById('rs-review');
     review.classList.toggle('hide', !batch.length);
     document.getElementById('rs-note').classList.toggle('hide', !batch.length);
     document.getElementById('rs-note').textContent = '汉字和数字练原字，数学和口诀换同类题';
     review.textContent = '🎯 再练这 ' + batch.length + ' 道';
-    review.onclick = () => { sfx.tap(); startReview(batch, cfg.backFn); };
+    review.onclick = () => { sfx.tap(); startReview(batch, cfg.backFn, cfg.focus); };
     document.getElementById('rs-wrong').classList.toggle('hide', !Q.wrongs.length);
     document.getElementById('rs-wrong-items').innerHTML = Q.wrongs.map(correctionHtml).join('');
     if (stars >= 2) { sfx.win(); confetti(30); } else if (stars >= 1) { sfx.ok(); confetti(10); }
@@ -1060,12 +1077,18 @@
         const b2 = document.createElement('button');
         b2.textContent = k;
         b2.onclick = () => {
+          // 自动换题后挡住上一键的连点，题内仍可快速输入 11 等重复数字。
+          if (!T.typed && k === T.lastDigit && performance.now() < T.repeatUntil) return;
           if (k === '⌫') T.typed = T.typed.slice(0, -1);
           else if (k === '✓') return checkTimed();
           else if (T.typed.length < 6) T.typed += k;
           document.getElementById('timed-ans').innerHTML = T.typed || '<span class="caret"></span>';
           // 限时模式：位数够了就自动判，省得每次都点确定
-          if (T.typed.length >= String(T.q.answer).length) checkTimed();
+          if (T.typed.length >= String(T.q.answer).length) {
+            T.lastDigit = k;
+            T.repeatUntil = performance.now() + 180;
+            checkTimed();
+          }
         };
         pad.appendChild(b2);
       });
@@ -1582,7 +1605,88 @@
   }
 
   /* ═══════════ 星星 / 报告 / 错题本 / 设置 ═══════════ */
-  function openStars() {
+  // 陪练只按错题来源分组，不靠正确率给孩子贴标签。题目仍由 startReview 生成。
+  const COACH_HINTS = {
+    count: '手指点一个，嘴里数一个。最后数到几？',
+    more: '让左右两边的物品一一配对，哪边还有多的？',
+    shape: '沿着图形走一圈，找找有几个角。再比一比边的长短。',
+    pattern: '一起拍手念一遍，哪几个图案在重复？',
+    add5: '两只手各伸出几个手指？合起来数一数。',
+    add10: '摆两排小积木，合在一起，一边点一边数。',
+    sub10: '拿几块积木摆一摆。拿走一些，还剩几块？',
+    add100: '先加个位，满 10 根就捆成一捆。十位要加几？',
+    sub100: '先看个位够不够减。不够时，拆一捆换成 10 根。',
+    mul: '先看每组有几个，一共有几组？再说一句乘法口诀。',
+    div: '分好后，数一数每盘有几个。再用乘法验算。',
+    rem: '先数一数装满了几袋。剩下的还够再装一袋吗？',
+    mix: '图里有几组，每组有几个？接下来是添上，还是拿走？',
+    mj: '一起念一句口诀。再遮住一部分，让孩子补上。',
+    cmpnum: '先比位数。位数一样，就从左往右比。都相同，填等号。',
+    vert: '先把个位对齐，从右往左算。给进位或借位做个小记号。',
+    unit: '先说说两个单位之间的关系，再想想换算后数字会变大还是变小。',
+    word: '请孩子用自己的话讲一遍故事。题目问什么？给了哪些条件？',
+    num: '读一读这个字，再用手指表示它是几。',
+    hanzi: '和孩子一起读这个字，再用它说一个词。'
+  };
+  function renderCoach(ready, pending, hzGroups, preferred) {
+    const card = document.getElementById('coach');
+    const practice = document.getElementById('coach-practice');
+    const picker = document.getElementById('coach-group');
+    const start = document.getElementById('coach-start');
+    picker.setAttribute('aria-describedby', 'coach-tip');
+    picker.replaceChildren();
+    picker.onchange = start.onclick = null;
+    card.classList.toggle('hide', !ready.length);
+    if (!ready.length) return;
+    document.getElementById('coach-book').onclick = () => {
+      const book = document.getElementById('wrongbook-card');
+      book.focus({preventScroll: true});
+      book.scrollIntoView({block: 'start'});
+    };
+    document.getElementById('coach-title').textContent = pending.length
+      ? '陪' + KID().name + '练一练' : KID().name + '已完成复习 ✓';
+    practice.classList.toggle('hide', !pending.length);
+    if (!pending.length) return;
+    const buckets = new Map();
+    for (const w of pending) {
+      const s = w.src;
+      let key = s.k, hint = s.k, title;
+      if (s.k === 'math') {
+        const level = LEVELS[S.cur].math.find(m => m.id === s.id);
+        key = 'math:' + level.id;
+        hint = level.id;
+        title = level.name;
+      } else if (s.k === 'hanzi') {
+        const g = reviewGroup(s, hzGroups);
+        key = 'hanzi:' + (g ? g.key : 'all');
+        title = !g ? '综合认字' : g.kind === 'theme' ? g.name
+          : g.book + ' ' + g.name + (g.kind === 'xie' ? ' 写字' : ' 识字');
+      } else if (s.k === 'mul') {
+        title = '乘法表抽背';
+        hint = 'mj';
+      } else title = '认数字';
+      if (!buckets.has(key)) buckets.set(key, { key, title, hint: COACH_HINTS[hint], items: [] });
+      buckets.get(key).items.push(w);
+    }
+    // 数量相同时沿用错题本的新旧顺序。返回时若本组还有题，留在刚才选的一组。
+    const groups = [...buckets.values()].sort((a, b) => b.items.length - a.items.length);
+    groups.forEach(g => picker.add(new Option(g.title + ' · ' + g.items.length + ' 道', g.key)));
+    picker.disabled = groups.length === 1;
+    if (buckets.has(preferred)) picker.value = preferred;
+    function select() {
+      const g = buckets.get(picker.value);
+      const batch = g.items.slice(0, 3);
+      const kind = batch[0].src.k;
+      document.getElementById('coach-tip').textContent = g.hint;
+      start.textContent = kind === 'hanzi' || kind === 'num'
+        ? (kind === 'hanzi' ? '再认汉字' : '再认数字') + ' · 练 ' + batch.length + ' 道 →'
+        : '练 ' + batch.length + ' 道同类题 →';
+      start.onclick = () => { sfx.tap(); startReview(batch, () => openStars(g.key), g); };
+    }
+    picker.onchange = select;
+    select();
+  }
+  function openStars(preferred) {
     const p = ME();
     document.getElementById('achv-star').textContent = p.stars;
     const nextMedal = [20, 60, 150].find(n => n > p.stars);
@@ -1609,7 +1713,7 @@
     rows.push(['闯关次数', p.totalPlays + ' 次']);
     rows.push(['认过的字', p.hanziLearned + ' 个']);
     rows.push(['写过的字', tracedCount() + ' 个']);
-    if (S.cur === 'da') rows.push(['背熟口诀', p.mulPassed + ' / 45 句']);
+    if (S.cur === 'da') rows.push(['点过的口诀', p.mulPassed + ' / 45 句']);
     /* 认字闯关以前**完全没进报告**：汉字题的 _key 没设，全落进 stats.misc，
        而报告只遍历数学关卡——孩子练了半屏汉字，家长这边一个数都看不见。 */
     const hzGroups = allHanziGroups();
@@ -1641,11 +1745,12 @@
       (hzWeak.length ? '<div style="margin-top:12px;font-size:13px;color:var(--ink2)">认字按单元正确率（低→高）：</div>' +
         hzWeak.map(w => rateRow(w, '')).join('') : '');
     const wb = document.getElementById('wrongbook-card');
+    const ready = reviewable(p.wrong);
+    const pending = ready.filter(w => !w.reviewed);
+    renderCoach(ready, pending, hzGroups, preferred);
     if (!p.wrong.length) {
       wb.innerHTML = '<div class="empty-tip">还没有错题，继续保持 👍</div>';
     } else {
-      const ready = reviewable(p.wrong);
-      const pending = ready.filter(w => !w.reviewed);
       const batch = (pending.length ? pending : ready).slice(0, 10);
       const order = [...pending, ...ready.filter(w => w.reviewed), ...p.wrong.filter(w => !ready.includes(w))];
       wb.innerHTML = '<b>待复习 ' + pending.length + ' 道 · 重练答对 ' + (ready.length - pending.length) + ' 道</b>' +
@@ -1668,6 +1773,11 @@
     document.getElementById('set-goal').textContent = S.goal;
     document.getElementById('set-rate').textContent = S.rate < 1 ? '慢' : S.rate > 1 ? '快' : '正常';
     showScreen('screen-stars');
+    if (pending.length) {
+      const picker = document.getElementById('coach-group');
+      (picker.disabled ? document.getElementById('coach-start') : picker).focus({preventScroll: true});
+      document.getElementById('coach').scrollIntoView({block: 'nearest'});
+    }
   }
 
   /* ═══════════ 游戏乐园（边玩边学 · 每日上限防沉迷） ═══════════ */
@@ -1813,7 +1923,7 @@
     document.getElementById('rs-again').onclick = () => {
       sfx.tap();
       const cfg = Q.cfg;
-      if (cfg.key === 'wrong_redo') return startReview(Q.list.map(q => q._review), cfg.backFn);
+      if (cfg.key === 'wrong_redo') return startReview(Q.list.map(q => q._review), cfg.backFn, cfg.focus);
       startQuiz(cfg);
     };
 
@@ -1866,7 +1976,7 @@
      取音顺序：在**点中的那一块文字**里找盖住这个字的、最长的 PY_SEG 键；
                命中就用它的音，没命中就用 PY_CHAR。
                —— 「按词定音」能成立，全靠这个最长匹配：键是词，能匹配在长句里。 */
-  const PY_SKIP = 'button,.choice,.ci-chip,.chip,.map-item,.numpad,input,textarea,a,' +
+  const PY_SKIP = 'button,.choice,.ci-chip,.chip,.map-item,.numpad,input,textarea,select,a,' +
                   'canvas,.icon-btn,.switch,.py-pop,[data-goal],[data-rate],[data-back]';
   let PY_MAXLEN = 2;
   for (const k in PY_SEG) if (k.length > PY_MAXLEN) PY_MAXLEN = k.length;

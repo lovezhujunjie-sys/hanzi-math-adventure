@@ -110,7 +110,9 @@ body{
 .kid-card.er::before{background:var(--brand);}
 .kid-avatar{font-size:56px;line-height:1;margin-bottom:10px;display:inline-block;animation:wiggle 3s ease-in-out infinite;}
 .kid-name{font-size:21px;font-weight:900;}
-.kid-tag{font-size:12px;color:var(--ink3);margin-top:5px;font-weight:600;}
+#screen-kid .center{--ink3:#45526b;}
+.kid-tag,#achv-star{--brand:#b83e15;}
+.kid-tag{font-size:14px;color:#45526b;margin-top:5px;font-weight:600;}
 
 /* ── 首页 ── */
 .hello{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
@@ -137,11 +139,11 @@ body{
   display:flex;background:var(--grad-brand);border-radius:var(--r);
   padding:16px 8px;margin-bottom:16px;box-shadow:0 8px 22px rgba(255,122,89,.30);
 }
-.stat{flex:1;text-align:center;color:#fff;}
-.stat .n{font-size:26px;font-weight:900;line-height:1.1;color:#fff;}
+.stat{flex:1;text-align:center;color:#491d10;}
+.stat .n{font-size:26px;font-weight:900;line-height:1.1;}
 .stat .n .u{font-size:12px;font-weight:700;}
-.stat .l{font-size:11px;color:rgba(255,255,255,.9);margin-top:4px;font-weight:600;}
-.stat + .stat{border-left:1px solid rgba(255,255,255,.25);}
+.stat .l{font-size:12px;margin-top:4px;font-weight:600;}
+.stat + .stat{border-left:1px solid rgba(73,29,16,.22);}
 
 .kid-card,.mod{font:inherit;color:inherit;}
 .mod-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
@@ -161,6 +163,12 @@ body{
 .mod.wide{grid-column:1 / -1;display:flex;align-items:center;gap:16px;padding:14px;background:linear-gradient(135deg,#FFF6EF,#F0F6FF);}
 .mod.wide .ico{font-size:44px;margin:0;animation:bounce 2.5s ease-in-out infinite;}
 .mod.wide .txt{flex:1;min-width:0;}
+/* 有待复习题时，将原星星入口紧接在推荐下方。 */
+.mod.review-link{grid-column:1 / -1;display:flex;align-items:center;gap:8px;min-height:48px;padding:10px 12px;border-color:#b7cef5;color:#223356;}
+.mod.review-link .ico{font-size:22px;margin:0;animation:none;}
+.mod.review-link>div:last-child{flex:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;}
+.mod.review-link .ds{margin:0;font-size:14px;color:#2a579c;}
+.review-link ~ .mod:last-child:nth-child(odd){grid-column:1 / -1;}
 .mod .badge{
   position:absolute;top:10px;right:10px;background:var(--grad-brand);color:#fff;
   font-size:11px;font-weight:800;border-radius:50px;padding:4px 10px;box-shadow:0 3px 8px rgba(255,122,89,.4);
@@ -279,6 +287,16 @@ body{
 .mistake{color:#b3294e;font-size:14px;}
 .correction{color:#09744c;font-weight:800;margin-left:12px;}
 .review-note{font-size:13px;color:var(--ink2);margin-top:5px;line-height:1.6;}
+#coach{background:linear-gradient(130deg,#fff 35%,#e9f5ff);border:2px solid #dbe8ff;padding:8px 16px 16px;}
+.coach-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;}
+#coach-title{font-size:15px;color:#293b62;}
+#coach-book{font:inherit;font-size:14px;font-weight:700;color:#2a579c;border:none;background:none;padding:0;min-height:44px;cursor:pointer;}
+#coach-group{display:block;width:100%;min-width:0;min-height:46px;padding:8px;color:#223356;font:inherit;font-weight:800;font-size:16px;text-overflow:ellipsis;border-radius:12px;border:1.5px solid #b7cef5;background:#fff;}
+#coach-group:disabled{appearance:none;-webkit-appearance:none;padding-left:0;background:transparent;border:none;opacity:1;-webkit-text-fill-color:#223356;}
+#coach-tip{text-wrap:balance;margin:10px 0 14px;color:#3c5069;font-size:15px;font-weight:600;line-height:1.6;}
+#coach-start{width:100%;font-size:16px;min-height:48px;padding:10px;background:linear-gradient(110deg,#3558c3,#465cd4);color:#fff;}
+#rs-progress{width:100%;margin-top:12px;}
+#wrongbook-card{scroll-margin-top:40px;}
 #wrongbook-card .k,#wrongbook-card .v{overflow-wrap:anywhere;min-width:0;}
 #wrongbook-card .v{max-width:40%;}
 #wrongbook-card .btn-row{flex-wrap:wrap;align-items:center;}
@@ -368,7 +386,7 @@ html.lock-scroll #screen-trace{touch-action:none;}
   box-shadow:0 8px 24px rgba(43,45,66,.3);backdrop-filter:blur(8px);
 }
 .toast.on{opacity:1;}
-.foot-note{text-align:center;font-size:11px;color:var(--ink4);margin-top:22px;line-height:1.7;font-weight:600;}
+.foot-note{text-align:center;font-size:13px;color:#45526b;margin-top:22px;line-height:1.7;font-weight:600;}
 
 /* ── 点字注音气泡 ── */
 .py-pop{
@@ -390,6 +408,33 @@ html.lock-scroll #screen-trace{touch-action:none;}
 .py-pop .pw{font-size:12px;color:var(--ink2);margin-top:5px;padding-top:5px;border-top:1px dashed var(--line2);letter-spacing:.5px;font-weight:600;}
 .py-pop .pw b{color:var(--ink);}
 
+/* 只调整限时口算进行中的布局。横屏左边看题、右边答题。 */
+#timed-ok{color:#103c36;}
+#timed-left{color:var(--ink);}
+#timed-run #timed-right{color:#127555!important;}
+#timed-run #timed-wrong{color:#b33c45!important;}
+@media(max-height:680px){
+  #app:has(#screen-timed.on #timed-run:not(.hide)){padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom));}
+  #screen-timed .topbar{margin-bottom:8px;}
+  #screen-timed .timer-ring{height:10px;margin-bottom:8px;}
+  #timed-run .q-stem{padding:10px 6px;margin:0 0 8px;}
+  #timed-q{font-size:clamp(26px,9vw,34px);letter-spacing:1px;}
+  #timed-ans{min-height:52px;margin-bottom:0;font-size:32px;}
+  #timed-pad{margin-top:8px;gap:6px;}
+  #timed-pad button{min-height:clamp(44px,9vh,56px);}
+  #timed-run .btn-row{margin-top:8px;}
+  #timed-ok{min-height:46px;padding:8px;}
+  #timed-run>div:last-child{margin-top:6px!important;}
+}
+@media(orientation:landscape) and (min-width:500px) and (max-height:560px){
+  #app:has(#screen-timed.on #timed-run:not(.hide)){max-width:820px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));}
+  #timed-run:not(.hide){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto auto auto auto;gap:8px 16px;align-items:center;}
+  #timed-run .q-stem{margin:0;padding-inline:3px;}
+  #timed-q{font-size:clamp(22px,4.2vw,36px);}
+  #timed-pad{grid-column:2;grid-row:1/5;margin:0;align-self:stretch;}
+  #timed-pad button{min-height:clamp(44px,15vh,66px);}
+  #timed-run .btn-row,#timed-run>div:last-child{margin:0!important;}
+}
 </style>
 </head>
 <body>
@@ -520,6 +565,7 @@ html.lock-scroll #screen-trace{touch-action:none;}
       <button class="btn ghost" id="rs-home">🏠 回家</button>
       <button class="btn primary" id="rs-again">🔁 再来一次</button>
     </div>
+    <button class="btn ghost sm hide" id="rs-progress">回到陪练</button>
     <div class="card wrong-list hide" id="rs-wrong">
       <h3>这几题再看看 👇</h3>
       <div id="rs-wrong-items"></div>
@@ -615,12 +661,25 @@ html.lock-scroll #screen-trace{touch-action:none;}
     <div class="big-count" id="achv-star">0</div>
     <div style="font-size:14px;color:var(--ink2)" id="achv-sub">再攒点星星换奖杯</div>
   </div>
+  <section class="card hide" id="coach" aria-labelledby="coach-title">
+    <div class="coach-head">
+      <b id="coach-title"></b>
+      <button type="button" id="coach-book">看错题本 ↓</button>
+    </div>
+    <div id="coach-practice">
+      <select id="coach-group" aria-label="选择陪练题型"></select>
+      <div aria-live="polite" aria-atomic="true">
+        <p id="coach-tip"></p>
+        <button class="btn" id="coach-start"></button>
+      </div>
+    </div>
+  </section>
   <div class="sect-title">🎖️ 我的奖章</div>
   <div class="achv-grid" id="achv-grid"></div>
   <div class="sect-title">📊 学习报告 <span class="hint">给爸爸妈妈看的</span></div>
   <div class="card" id="report-card"></div>
   <div class="sect-title">📚 错题本 <span class="hint">答错的题自动收进来</span></div>
-  <div class="card" id="wrongbook-card"></div>
+  <div class="card" id="wrongbook-card" tabindex="-1"></div>
   <div class="sect-title">⚙️ 设置</div>
   <div class="card">
     <div class="list-row"><span class="k">每日目标（分钟）</span><span class="v" id="set-goal">20</span></div>
@@ -2125,45 +2184,45 @@ var PY_CHAR = {
   "年":"nián","并":"bìng","幼":"yòu","广":"guǎng","庄":"zhuāng","床":"chuáng","序":"xù","庐":"lú","库":"kù","应":"yīng",
   "底":"dǐ","店":"diàn","庙":"miào","度":"dù","座":"zuò","建":"jiàn","开":"kāi","异":"yì","弄":"nòng","式":"shì",
   "弓":"gōng","引":"yǐn","弟":"dì","张":"zhāng","弯":"wān","弱":"ruò","弹":"tán","强":"qiáng","归":"guī","当":"dāng",
-  "录":"lù","形":"xíng","彩":"cǎi","影":"yǐng","径":"jìng","待":"dài","很":"hěn","律":"lǜ","得":"de","微":"wēi",
-  "德":"dé","心":"xīn","必":"bì","志":"zhì","忘":"wàng","忙":"máng","忠":"zhōng","忧":"yōu","快":"kuài","念":"niàn",
-  "忽":"hū","态":"tài","怎":"zěn","怜":"lián","思":"sī","急":"jí","怨":"yuàn","怪":"guài","总":"zǒng","恋":"liàn",
-  "恢":"huī","恨":"hèn","恩":"ēn","息":"xī","恼":"nǎo","悔":"huǐ","悠":"yōu","悦":"yuè","您":"nín","悲":"bēi",
-  "情":"qíng","惊":"jīng","想":"xiǎng","愉":"yú","意":"yì","感":"gǎn","愣":"lèng","愿":"yuàn","慈":"cí","慌":"huāng",
-  "慕":"mù","慢":"màn","懂":"dǒng","懊":"ào","戏":"xì","成":"chéng","我":"wǒ","或":"huò","战":"zhàn","截":"jié",
-  "戴":"dài","户":"hù","房":"fáng","所":"suǒ","扁":"biǎn","扇":"shàn","手":"shǒu","才":"cái","扎":"zā","扑":"pū",
-  "打":"dǎ","托":"tuō","扣":"kòu","扫":"sǎo","扬":"yáng","扶":"fú","找":"zhǎo","承":"chéng","技":"jì","抄":"chāo",
-  "把":"bǎ","抓":"zhuā","折":"zhé","抚":"fǔ","抢":"qiǎng","护":"hù","报":"bào","披":"pī","抬":"tái","抱":"bào","抹":"mā",
-  "抽":"chōu","拂":"fú","担":"dàn","拆":"chāi","拉":"lā","拌":"bàn","拍":"pāi","拖":"tuō","拥":"yōng","括":"kuò",
-  "拼":"pīn","拾":"shí","拿":"ná","持":"chí","挂":"guà","指":"zhǐ","按":"àn","挑":"tiāo","挖":"wā","挡":"dǎng",
-  "挣":"zhèng","挤":"jǐ","挥":"huī","挺":"tǐng","捆":"kǔn","捉":"zhuō","捏":"niē","捕":"bǔ","损":"sǔn","捡":"jiǎn",
-  "换":"huàn","据":"jù","掀":"xiān","掉":"diào","掌":"zhǎng","排":"pái","掘":"jué","探":"tàn","接":"jiē","控":"kòng",
-  "推":"tuī","掩":"yǎn","描":"miáo","提":"tí","握":"wò","搅":"jiǎo","搬":"bān","搭":"dā","携":"xié","摆":"bǎi",
-  "摔":"shuāi","摘":"zhāi","摩":"mó","摸":"mō","撑":"chēng","撒":"sā","撞":"zhuàng","播":"bō","擦":"cā","攒":"zǎn",
-  "支":"zhī","收":"shōu","改":"gǎi","放":"fàng","效":"xiào","敌":"dí","救":"jiù","教":"jiāo","敢":"gǎn","散":"sàn",
-  "敬":"jìng","数":"shǔ","敲":"qiāo","整":"zhěng","文":"wén","斗":"dòu","料":"liào","断":"duàn","新":"xīn","方":"fāng",
-  "旁":"páng","旅":"lǚ","族":"zú","旗":"qí","无":"wú","既":"jì","日":"rì","旧":"jiù","早":"zǎo","时":"shí","旺":"wàng",
-  "昆":"kūn","昌":"chāng","明":"míng","易":"yì","星":"xīng","映":"yìng","春":"chūn","昨":"zuó","是":"shì","显":"xiǎn",
-  "晌":"shǎng","晒":"shài","晓":"xiǎo","晚":"wǎn","景":"jǐng","晴":"qíng","晶":"jīng","晾":"liàng","暂":"zàn",
-  "暖":"nuǎn","暗":"àn","暴":"bào","曲":"qǔ","更":"gèng","曾":"céng","替":"tì","最":"zuì","月":"yuè","有":"yǒu",
-  "朋":"péng","服":"fú","朗":"lǎng","望":"wàng","朝":"cháo","期":"qī","木":"mù","未":"wèi","末":"mò","本":"běn",
-  "术":"shù","朱":"zhū","朵":"duǒ","机":"jī","杆":"gǎn","杉":"shān","杏":"xìng","材":"cái","村":"cūn","杜":"dù",
-  "杠":"gàng","条":"tiáo","来":"lái","杨":"yáng","杯":"bēi","松":"sōng","板":"bǎn","极":"jí","林":"lín","果":"guǒ",
-  "枝":"zhī","枪":"qiāng","枫":"fēng","枯":"kū","架":"jià","柏":"bǎi","柔":"róu","柜":"guì","查":"chá","柳":"liǔ",
-  "柴":"chái","柿":"shì","标":"biāo","栋":"dòng","树":"shù","校":"xiào","株":"zhū","样":"yàng","根":"gēn","格":"gé",
-  "栽":"zāi","桂":"guì","桃":"táo","案":"àn","桌":"zhuō","桐":"tóng","桑":"sāng","档":"dàng","桥":"qiáo","桦":"huà",
-  "桶":"tǒng","梁":"liáng","梦":"mèng","梧":"wú","梯":"tī","检":"jiǎn","棉":"mián","棋":"qí","棒":"bàng","棘":"jí",
-  "棚":"péng","森":"sēn","棵":"kē","椅":"yǐ","植":"zhí","椒":"jiāo","楚":"chǔ","楼":"lóu","榕":"róng","模":"mó",
-  "横":"héng","橘":"jú","橙":"chéng","橡":"xiàng","欠":"qiàn","次":"cì","欢":"huān","欲":"yù","款":"kuǎn","歌":"gē",
-  "止":"zhǐ","正":"zhèng","此":"cǐ","步":"bù","死":"sǐ","段":"duàn","毁":"huǐ","母":"mǔ","每":"měi","毒":"dú","比":"bǐ",
-  "毕":"bì","毛":"máo","民":"mín","气":"qì","水":"shuǐ","永":"yǒng","汁":"zhī","求":"qiú","汉":"hàn","汗":"hàn",
-  "池":"chí","汤":"tāng","汹":"xiōng","汽":"qì","沉":"chén","沙":"shā","沟":"gōu","没":"méi","沮":"jǔ","河":"hé",
-  "沸":"fèi","油":"yóu","治":"zhì","沼":"zhǎo","沿":"yán","泄":"xiè","泉":"quán","泊":"bó","法":"fǎ","泛":"fàn",
-  "泞":"nìng","波":"bō","泣":"qì","泥":"ní","注":"zhù","泳":"yǒng","泼":"pō","泽":"zé","洋":"yáng","洒":"sǎ","洗":"xǐ",
-  "洞":"dòng","津":"jīn","洪":"hóng","洲":"zhōu","活":"huó","派":"pài","流":"liú","浅":"qiǎn","浇":"jiāo","浏":"liú",
-  "浑":"hún","浓":"nóng","浪":"làng","浮":"fú","浴":"yù","海":"hǎi","消":"xiāo","涌":"yǒng","润":"rùn","涨":"zhǎng",
-  "淋":"lín","淡":"dàn","深":"shēn","混":"hùn","淹":"yān","添":"tiān","清":"qīng","渐":"jiàn","渔":"yú","渠":"qú",
-  "渡":"dù","温":"wēn","港":"gǎng","渴":"kě","游":"yóu","湖":"hú","湾":"wān","湿":"shī","溉":"gài","源":"yuán",
+  "录":"lù","形":"xíng","彩":"cǎi","影":"yǐng","往":"wǎng","径":"jìng","待":"dài","很":"hěn","律":"lǜ","得":"de",
+  "微":"wēi","德":"dé","心":"xīn","必":"bì","志":"zhì","忘":"wàng","忙":"máng","忠":"zhōng","忧":"yōu","快":"kuài",
+  "念":"niàn","忽":"hū","态":"tài","怎":"zěn","怜":"lián","思":"sī","急":"jí","怨":"yuàn","怪":"guài","总":"zǒng",
+  "恋":"liàn","恢":"huī","恨":"hèn","恩":"ēn","息":"xī","恼":"nǎo","悔":"huǐ","悠":"yōu","悦":"yuè","您":"nín",
+  "悲":"bēi","情":"qíng","惊":"jīng","想":"xiǎng","愉":"yú","意":"yì","感":"gǎn","愣":"lèng","愿":"yuàn","慈":"cí",
+  "慌":"huāng","慕":"mù","慢":"màn","懂":"dǒng","懊":"ào","戏":"xì","成":"chéng","我":"wǒ","或":"huò","战":"zhàn",
+  "截":"jié","戴":"dài","户":"hù","房":"fáng","所":"suǒ","扁":"biǎn","扇":"shàn","手":"shǒu","才":"cái","扎":"zā",
+  "扑":"pū","打":"dǎ","托":"tuō","扣":"kòu","扫":"sǎo","扬":"yáng","扶":"fú","找":"zhǎo","承":"chéng","技":"jì",
+  "抄":"chāo","把":"bǎ","抓":"zhuā","折":"zhé","抚":"fǔ","抢":"qiǎng","护":"hù","报":"bào","披":"pī","抬":"tái",
+  "抱":"bào","抹":"mā","抽":"chōu","拂":"fú","担":"dàn","拆":"chāi","拉":"lā","拌":"bàn","拍":"pāi","拖":"tuō",
+  "拥":"yōng","括":"kuò","拼":"pīn","拾":"shí","拿":"ná","持":"chí","挂":"guà","指":"zhǐ","按":"àn","挑":"tiāo",
+  "挖":"wā","挡":"dǎng","挣":"zhèng","挤":"jǐ","挥":"huī","挺":"tǐng","捆":"kǔn","捉":"zhuō","捏":"niē","捕":"bǔ",
+  "损":"sǔn","捡":"jiǎn","换":"huàn","据":"jù","掀":"xiān","掉":"diào","掌":"zhǎng","排":"pái","掘":"jué","探":"tàn",
+  "接":"jiē","控":"kòng","推":"tuī","掩":"yǎn","描":"miáo","提":"tí","握":"wò","搅":"jiǎo","搬":"bān","搭":"dā",
+  "携":"xié","摆":"bǎi","摔":"shuāi","摘":"zhāi","摩":"mó","摸":"mō","撑":"chēng","撒":"sā","撞":"zhuàng","播":"bō",
+  "擦":"cā","攒":"zǎn","支":"zhī","收":"shōu","改":"gǎi","放":"fàng","故":"gù","效":"xiào","敌":"dí","救":"jiù",
+  "教":"jiāo","敢":"gǎn","散":"sàn","敬":"jìng","数":"shǔ","敲":"qiāo","整":"zhěng","文":"wén","斗":"dòu","料":"liào",
+  "断":"duàn","新":"xīn","方":"fāng","旁":"páng","旅":"lǚ","族":"zú","旗":"qí","无":"wú","既":"jì","日":"rì","旧":"jiù",
+  "早":"zǎo","时":"shí","旺":"wàng","昆":"kūn","昌":"chāng","明":"míng","易":"yì","星":"xīng","映":"yìng","春":"chūn",
+  "昨":"zuó","是":"shì","显":"xiǎn","晌":"shǎng","晒":"shài","晓":"xiǎo","晚":"wǎn","景":"jǐng","晴":"qíng","晶":"jīng",
+  "晾":"liàng","暂":"zàn","暖":"nuǎn","暗":"àn","暴":"bào","曲":"qǔ","更":"gèng","曾":"céng","替":"tì","最":"zuì",
+  "月":"yuè","有":"yǒu","朋":"péng","服":"fú","朗":"lǎng","望":"wàng","朝":"cháo","期":"qī","木":"mù","未":"wèi",
+  "末":"mò","本":"běn","术":"shù","朱":"zhū","朵":"duǒ","机":"jī","杆":"gǎn","杉":"shān","杏":"xìng","材":"cái",
+  "村":"cūn","杜":"dù","杠":"gàng","条":"tiáo","来":"lái","杨":"yáng","杯":"bēi","松":"sōng","板":"bǎn","极":"jí",
+  "林":"lín","果":"guǒ","枝":"zhī","枪":"qiāng","枫":"fēng","枯":"kū","架":"jià","柏":"bǎi","柔":"róu","柜":"guì",
+  "查":"chá","柳":"liǔ","柴":"chái","柿":"shì","标":"biāo","栋":"dòng","树":"shù","校":"xiào","株":"zhū","样":"yàng",
+  "根":"gēn","格":"gé","栽":"zāi","桂":"guì","桃":"táo","案":"àn","桌":"zhuō","桐":"tóng","桑":"sāng","档":"dàng",
+  "桥":"qiáo","桦":"huà","桶":"tǒng","梁":"liáng","梦":"mèng","梧":"wú","梯":"tī","检":"jiǎn","棉":"mián","棋":"qí",
+  "棒":"bàng","棘":"jí","棚":"péng","森":"sēn","棵":"kē","椅":"yǐ","植":"zhí","椒":"jiāo","楚":"chǔ","楼":"lóu",
+  "榕":"róng","模":"mó","横":"héng","橘":"jú","橙":"chéng","橡":"xiàng","欠":"qiàn","次":"cì","欢":"huān","欲":"yù",
+  "款":"kuǎn","歌":"gē","止":"zhǐ","正":"zhèng","此":"cǐ","步":"bù","死":"sǐ","段":"duàn","毁":"huǐ","母":"mǔ",
+  "每":"měi","毒":"dú","比":"bǐ","毕":"bì","毛":"máo","民":"mín","气":"qì","水":"shuǐ","永":"yǒng","汁":"zhī","求":"qiú",
+  "汉":"hàn","汗":"hàn","池":"chí","汤":"tāng","汹":"xiōng","汽":"qì","沉":"chén","沙":"shā","沟":"gōu","没":"méi",
+  "沮":"jǔ","河":"hé","沸":"fèi","油":"yóu","治":"zhì","沼":"zhǎo","沿":"yán","泄":"xiè","泉":"quán","泊":"bó","法":"fǎ",
+  "泛":"fàn","泞":"nìng","波":"bō","泣":"qì","泥":"ní","注":"zhù","泳":"yǒng","泼":"pō","泽":"zé","洋":"yáng","洒":"sǎ",
+  "洗":"xǐ","洞":"dòng","津":"jīn","洪":"hóng","洲":"zhōu","活":"huó","派":"pài","流":"liú","浅":"qiǎn","浇":"jiāo",
+  "浏":"liú","浑":"hún","浓":"nóng","浪":"làng","浮":"fú","浴":"yù","海":"hǎi","消":"xiāo","涌":"yǒng","润":"rùn",
+  "涨":"zhǎng","淋":"lín","淡":"dàn","深":"shēn","混":"hùn","淹":"yān","添":"tiān","清":"qīng","渐":"jiàn","渔":"yú",
+  "渠":"qú","渡":"dù","温":"wēn","港":"gǎng","渴":"kě","游":"yóu","湖":"hú","湾":"wān","湿":"shī","溉":"gài","源":"yuán",
   "溜":"liū","溪":"xī","滋":"zī","滑":"huá","滚":"gǔn","满":"mǎn","滥":"làn","滴":"dī","漂":"piāo","漏":"lòu","演":"yǎn",
   "漠":"mò","漱":"shù","潭":"tán","潮":"cháo","瀑":"pù","灌":"guàn","火":"huǒ","灭":"miè","灯":"dēng","灰":"huī",
   "灵":"líng","灾":"zāi","灿":"càn","炉":"lú","炎":"yán","炒":"chǎo","炖":"dùn","炬":"jù","炸":"zhà","点":"diǎn",
@@ -2191,51 +2250,51 @@ var PY_CHAR = {
   "紧":"jǐn","紫":"zǐ","累":"lèi","繁":"fán","红":"hóng","约":"yuē","级":"jí","纷":"fēn","纸":"zhǐ","纹":"wén",
   "纺":"fǎng","线":"xiàn","练":"liàn","组":"zǔ","细":"xì","织":"zhī","终":"zhōng","经":"jīng","结":"jié","绕":"rào",
   "给":"gěi","绚":"xuàn","绝":"jué","统":"tǒng","绣":"xiù","继":"jì","绩":"jì","续":"xù","维":"wéi","绵":"mián",
-  "绿":"lǜ","编":"biān","缝":"féng","缺":"quē","网":"wǎng","罩":"zhào","置":"zhì","羊":"yáng","美":"měi","羔":"gāo",
-  "羡":"xiàn","群":"qún","翁":"wēng","翔":"xiáng","翠":"cuì","翱":"áo","翻":"fān","老":"lǎo","考":"kǎo","者":"zhě",
-  "而":"ér","耍":"shuǎ","耐":"nài","耳":"ěr","耸":"sǒng","聊":"liáo","联":"lián","肃":"sù","肉":"ròu","肚":"dù",
-  "肥":"féi","肯":"kěn","育":"yù","胆":"dǎn","背":"bēi","胖":"pàng","胜":"shèng","胡":"hú","能":"néng","脆":"cuì",
-  "脏":"zāng","脑":"nǎo","脖":"bó","脚":"jiǎo","脱":"tuō","脸":"liǎn","腊":"là","腐":"fǔ","腻":"nì","腾":"téng",
-  "腿":"tuǐ","自":"zì","至":"zhì","致":"zhì","舅":"jiù","舌":"shé","舍":"shě","舒":"shū","舞":"wǔ","舟":"zhōu",
-  "航":"háng","般":"bān","船":"chuán","良":"liáng","艰":"jiān","色":"sè","艾":"ài","节":"jié","芦":"lú","芬":"fēn",
-  "花":"huā","芳":"fāng","芽":"yá","苍":"cāng","苏":"sū","苗":"miáo","苦":"kǔ","苹":"píng","茁":"zhuó","茂":"mào",
-  "茄":"qié","茅":"máo","茫":"máng","茵":"yīn","茶":"chá","荆":"jīng","草":"cǎo","荡":"dàng","荣":"róng","荫":"yīn",
-  "莓":"méi","莲":"lián","莹":"yíng","莺":"yīng","菇":"gū","菊":"jú","菜":"cài","菠":"bō","萄":"táo","萝":"luó",
-  "营":"yíng","落":"luò","著":"zhù","葡":"pú","葫":"hú","葱":"cōng","蒙":"méng","蒸":"zhēng","蓝":"lán","蓬":"péng",
-  "蔗":"zhè","蔬":"shū","蔽":"bì","薄":"báo","藏":"cáng","藤":"téng","蘑":"mó","虎":"hǔ","虚":"xū","虫":"chóng",
-  "虹":"hóng","虽":"suī","蚁":"yǐ","蚂":"mǎ","蚓":"yǐn","蚕":"cán","蚣":"gōng","蚪":"dǒu","蚯":"qiū","蛇":"shé",
-  "蛋":"dàn","蛙":"wā","蛛":"zhū","蜂":"fēng","蜈":"wú","蜘":"zhī","蜜":"mì","蝉":"chán","蝌":"kē","蝗":"huáng",
-  "蝴":"hú","蝶":"dié","螃":"páng","蟹":"xiè","行":"háng","街":"jiē","衣":"yī","补":"bǔ","表":"biǎo","袄":"ǎo",
-  "袋":"dài","袜":"wà","被":"bèi","裁":"cái","裂":"liè","装":"zhuāng","裙":"qún","裤":"kù","裹":"guǒ","西":"xī",
-  "要":"yào","见":"jiàn","观":"guān","规":"guī","觅":"mì","视":"shì","览":"lǎn","觉":"jué","角":"jiǎo","解":"jiě",
-  "触":"chù","言":"yán","计":"jì","订":"dìng","认":"rèn","讨":"tǎo","让":"ràng","训":"xùn","议":"yì","记":"jì","许":"xǔ",
-  "论":"lùn","设":"shè","诀":"jué","证":"zhèng","识":"shí","诉":"sù","诊":"zhěn","词":"cí","试":"shì","诗":"shī",
-  "诚":"chéng","话":"huà","询":"xún","该":"gāi","语":"yǔ","误":"wù","诲":"huì","说":"shuō","请":"qǐng","读":"dú",
-  "课":"kè","谁":"shuí","调":"diào","谊":"yì","谢":"xiè","谣":"yáo","谷":"gǔ","豆":"dòu","象":"xiàng","贝":"bèi",
-  "财":"cái","败":"bài","货":"huò","贫":"pín","购":"gòu","贴":"tiē","贵":"guì","费":"fèi","贺":"hè","赏":"shǎng",
-  "赔":"péi","赚":"zhuàn","赛":"sài","赞":"zàn","走":"zǒu","赶":"gǎn","起":"qǐ","趁":"chèn","超":"chāo","越":"yuè",
-  "趣":"qù","足":"zú","趴":"pā","跌":"diē","跑":"pǎo","距":"jù","跟":"gēn","跤":"jiāo","跨":"kuà","路":"lù","跳":"tiào",
-  "踏":"tà","踩":"cǎi","踪":"zōng","蹄":"tí","蹈":"dǎo","蹦":"bèng","蹲":"dūn","身":"shēn","躲":"duǒ","躺":"tǎng",
-  "车":"chē","转":"zhuǎn","轮":"lún","软":"ruǎn","轻":"qīng","载":"zài","轿":"jiào","辈":"bèi","辉":"huī","辛":"xīn",
-  "辣":"là","辨":"biàn","边":"biān","达":"dá","过":"guò","迎":"yíng","运":"yùn","近":"jìn","返":"fǎn","还":"hái",
-  "这":"zhè","进":"jìn","远":"yuǎn","连":"lián","迟":"chí","迹":"jì","退":"tuì","送":"sòng","适":"shì","逃":"táo",
-  "选":"xuǎn","递":"dì","通":"tōng","速":"sù","造":"zào","遇":"yù","遍":"biàn","道":"dào","遗":"yí","遥":"yáo",
-  "遮":"zhē","邓":"dèng","那":"nà","邦":"bāng","邮":"yóu","邻":"lín","郁":"yù","郊":"jiāo","郎":"láng","部":"bù",
-  "都":"dōu","配":"pèi","酒":"jiǔ","酱":"jiàng","酸":"suān","醉":"zuì","醒":"xǐng","里":"lǐ","重":"chóng","野":"yě",
-  "量":"liàng","金":"jīn","针":"zhēn","钉":"dīng","钓":"diào","钟":"zhōng","钢":"gāng","钩":"gōu","钱":"qián",
-  "钻":"zuān","铁":"tiě","铅":"qiān","铜":"tóng","铲":"chǎn","银":"yín","铺":"pù","销":"xiāo","锁":"suǒ","锋":"fēng",
-  "错":"cuò","锦":"jǐn","键":"jiàn","镜":"jìng","长":"zhǎng","门":"mén","闪":"shǎn","闭":"bì","问":"wèn","闯":"chuǎng",
-  "闲":"xián","间":"jiān","闸":"zhá","闹":"nào","闻":"wén","阔":"kuò","队":"duì","防":"fáng","阳":"yáng","阴":"yīn",
-  "阵":"zhèn","阻":"zǔ","阿":"ā","际":"jì","陆":"lù","陋":"lòu","限":"xiàn","陡":"dǒu","除":"chú","险":"xiǎn","陶":"táo",
-  "随":"suí","隐":"yǐn","隔":"gé","难":"nán","雀":"què","雁":"yàn","雄":"xióng","集":"jí","雨":"yǔ","雪":"xuě",
-  "雷":"léi","雾":"wù","需":"xū","青":"qīng","静":"jìng","非":"fēi","靠":"kào","面":"miàn","革":"gé","鞋":"xié",
-  "音":"yīn","页":"yè","顶":"dǐng","顺":"shùn","须":"xū","顾":"gù","预":"yù","领":"lǐng","颈":"jǐng","颗":"kē","题":"tí",
-  "颜":"yán","额":"é","风":"fēng","飘":"piāo","飞":"fēi","食":"shí","餐":"cān","饥":"jī","饭":"fàn","饮":"yǐn",
-  "饰":"shì","饲":"sì","饺":"jiǎo","饼":"bǐng","饿":"è","馆":"guǎn","香":"xiāng","马":"mǎ","驮":"tuó","驱":"qū",
-  "驶":"shǐ","驼":"tuó","驾":"jià","骄":"jiāo","骆":"luò","验":"yàn","骑":"qí","骨":"gǔ","高":"gāo","魔":"mó","鱼":"yú",
-  "鲜":"xiān","鸟":"niǎo","鸡":"jī","鸣":"míng","鸭":"yā","鸽":"gē","鹃":"juān","鹊":"què","鹤":"hè","鹰":"yīng",
-  "鹿":"lù","麦":"mài","麻":"má","黄":"huáng","黑":"hēi","鼓":"gǔ","鼠":"shǔ","鼻":"bí","齐":"qí","齿":"chǐ","龄":"líng",
-  "龙":"lóng","龟":"guī",
+  "综":"zōng","绿":"lǜ","编":"biān","缝":"féng","缺":"quē","网":"wǎng","罩":"zhào","置":"zhì","羊":"yáng","美":"měi",
+  "羔":"gāo","羡":"xiàn","群":"qún","翁":"wēng","翔":"xiáng","翠":"cuì","翱":"áo","翻":"fān","老":"lǎo","考":"kǎo",
+  "者":"zhě","而":"ér","耍":"shuǎ","耐":"nài","耳":"ěr","耸":"sǒng","聊":"liáo","联":"lián","肃":"sù","肉":"ròu",
+  "肚":"dù","肥":"féi","肯":"kěn","育":"yù","胆":"dǎn","背":"bēi","胖":"pàng","胜":"shèng","胡":"hú","能":"néng",
+  "脆":"cuì","脏":"zāng","脑":"nǎo","脖":"bó","脚":"jiǎo","脱":"tuō","脸":"liǎn","腊":"là","腐":"fǔ","腻":"nì",
+  "腾":"téng","腿":"tuǐ","自":"zì","至":"zhì","致":"zhì","舅":"jiù","舌":"shé","舍":"shě","舒":"shū","舞":"wǔ",
+  "舟":"zhōu","航":"háng","般":"bān","船":"chuán","良":"liáng","艰":"jiān","色":"sè","艾":"ài","节":"jié","芦":"lú",
+  "芬":"fēn","花":"huā","芳":"fāng","芽":"yá","苍":"cāng","苏":"sū","苗":"miáo","苦":"kǔ","苹":"píng","茁":"zhuó",
+  "茂":"mào","茄":"qié","茅":"máo","茫":"máng","茵":"yīn","茶":"chá","荆":"jīng","草":"cǎo","荡":"dàng","荣":"róng",
+  "荫":"yīn","莓":"méi","莲":"lián","莹":"yíng","莺":"yīng","菇":"gū","菊":"jú","菜":"cài","菠":"bō","萄":"táo",
+  "萝":"luó","营":"yíng","落":"luò","著":"zhù","葡":"pú","葫":"hú","葱":"cōng","蒙":"méng","蒸":"zhēng","蓝":"lán",
+  "蓬":"péng","蔗":"zhè","蔬":"shū","蔽":"bì","薄":"báo","藏":"cáng","藤":"téng","蘑":"mó","虎":"hǔ","虚":"xū",
+  "虫":"chóng","虹":"hóng","虽":"suī","蚁":"yǐ","蚂":"mǎ","蚓":"yǐn","蚕":"cán","蚣":"gōng","蚪":"dǒu","蚯":"qiū",
+  "蛇":"shé","蛋":"dàn","蛙":"wā","蛛":"zhū","蜂":"fēng","蜈":"wú","蜘":"zhī","蜜":"mì","蝉":"chán","蝌":"kē",
+  "蝗":"huáng","蝴":"hú","蝶":"dié","螃":"páng","蟹":"xiè","行":"háng","街":"jiē","衣":"yī","补":"bǔ","表":"biǎo",
+  "袄":"ǎo","袋":"dài","袜":"wà","被":"bèi","裁":"cái","裂":"liè","装":"zhuāng","裙":"qún","裤":"kù","裹":"guǒ",
+  "西":"xī","要":"yào","见":"jiàn","观":"guān","规":"guī","觅":"mì","视":"shì","览":"lǎn","觉":"jué","角":"jiǎo",
+  "解":"jiě","触":"chù","言":"yán","计":"jì","订":"dìng","认":"rèn","讨":"tǎo","让":"ràng","训":"xùn","议":"yì",
+  "记":"jì","讲":"jiǎng","许":"xǔ","论":"lùn","设":"shè","诀":"jué","证":"zhèng","识":"shí","诉":"sù","诊":"zhěn",
+  "词":"cí","试":"shì","诗":"shī","诚":"chéng","话":"huà","询":"xún","该":"gāi","语":"yǔ","误":"wù","诲":"huì",
+  "说":"shuō","请":"qǐng","读":"dú","课":"kè","谁":"shuí","调":"diào","谊":"yì","谢":"xiè","谣":"yáo","谷":"gǔ",
+  "豆":"dòu","象":"xiàng","贝":"bèi","财":"cái","败":"bài","货":"huò","贫":"pín","购":"gòu","贴":"tiē","贵":"guì",
+  "费":"fèi","贺":"hè","赏":"shǎng","赔":"péi","赚":"zhuàn","赛":"sài","赞":"zàn","走":"zǒu","赶":"gǎn","起":"qǐ",
+  "趁":"chèn","超":"chāo","越":"yuè","趣":"qù","足":"zú","趴":"pā","跌":"diē","跑":"pǎo","距":"jù","跟":"gēn",
+  "跤":"jiāo","跨":"kuà","路":"lù","跳":"tiào","踏":"tà","踩":"cǎi","踪":"zōng","蹄":"tí","蹈":"dǎo","蹦":"bèng",
+  "蹲":"dūn","身":"shēn","躲":"duǒ","躺":"tǎng","车":"chē","转":"zhuǎn","轮":"lún","软":"ruǎn","轻":"qīng","载":"zài",
+  "轿":"jiào","辈":"bèi","辉":"huī","辛":"xīn","辣":"là","辨":"biàn","边":"biān","达":"dá","过":"guò","迎":"yíng",
+  "运":"yùn","近":"jìn","返":"fǎn","还":"hái","这":"zhè","进":"jìn","远":"yuǎn","连":"lián","迟":"chí","迹":"jì",
+  "退":"tuì","送":"sòng","适":"shì","逃":"táo","选":"xuǎn","递":"dì","通":"tōng","速":"sù","造":"zào","遇":"yù",
+  "遍":"biàn","道":"dào","遗":"yí","遥":"yáo","遮":"zhē","邓":"dèng","那":"nà","邦":"bāng","邮":"yóu","邻":"lín",
+  "郁":"yù","郊":"jiāo","郎":"láng","部":"bù","都":"dōu","配":"pèi","酒":"jiǔ","酱":"jiàng","酸":"suān","醉":"zuì",
+  "醒":"xǐng","里":"lǐ","重":"chóng","野":"yě","量":"liàng","金":"jīn","针":"zhēn","钉":"dīng","钓":"diào","钟":"zhōng",
+  "钢":"gāng","钩":"gōu","钱":"qián","钻":"zuān","铁":"tiě","铅":"qiān","铜":"tóng","铲":"chǎn","银":"yín","铺":"pù",
+  "销":"xiāo","锁":"suǒ","锋":"fēng","错":"cuò","锦":"jǐn","键":"jiàn","镜":"jìng","长":"zhǎng","门":"mén","闪":"shǎn",
+  "闭":"bì","问":"wèn","闯":"chuǎng","闲":"xián","间":"jiān","闸":"zhá","闹":"nào","闻":"wén","阔":"kuò","队":"duì",
+  "防":"fáng","阳":"yáng","阴":"yīn","阵":"zhèn","阻":"zǔ","阿":"ā","际":"jì","陆":"lù","陋":"lòu","限":"xiàn",
+  "陡":"dǒu","除":"chú","险":"xiǎn","陪":"péi","陶":"táo","随":"suí","隐":"yǐn","隔":"gé","难":"nán","雀":"què",
+  "雁":"yàn","雄":"xióng","集":"jí","雨":"yǔ","雪":"xuě","雷":"léi","雾":"wù","需":"xū","青":"qīng","静":"jìng",
+  "非":"fēi","靠":"kào","面":"miàn","革":"gé","鞋":"xié","音":"yīn","页":"yè","顶":"dǐng","顺":"shùn","须":"xū",
+  "顾":"gù","预":"yù","领":"lǐng","颈":"jǐng","颗":"kē","题":"tí","颜":"yán","额":"é","风":"fēng","飘":"piāo","飞":"fēi",
+  "食":"shí","餐":"cān","饥":"jī","饭":"fàn","饮":"yǐn","饰":"shì","饲":"sì","饺":"jiǎo","饼":"bǐng","饿":"è",
+  "馆":"guǎn","香":"xiāng","马":"mǎ","驮":"tuó","驱":"qū","驶":"shǐ","驼":"tuó","驾":"jià","骄":"jiāo","骆":"luò",
+  "验":"yàn","骑":"qí","骨":"gǔ","高":"gāo","魔":"mó","鱼":"yú","鲜":"xiān","鸟":"niǎo","鸡":"jī","鸣":"míng","鸭":"yā",
+  "鸽":"gē","鹃":"juān","鹊":"què","鹤":"hè","鹰":"yīng","鹿":"lù","麦":"mài","麻":"má","黄":"huáng","黑":"hēi",
+  "鼓":"gǔ","鼠":"shǔ","鼻":"bí","齐":"qí","齿":"chǐ","龄":"líng","龙":"lóng","龟":"guī",
 };
 var PY_SEG = {
   "一个一个点着数":"yī gè yī gè diǎn zháo shǔ","一共有几个橘子":"yī gòng yǒu jǐ gè jú zi",
@@ -2246,14 +2305,17 @@ var PY_SEG = {
   "任选一种即可进入游戏乐园":"rèn xuǎn yī zhǒng jí kě jìn rù yóu xì lè yuán","伯伯":"bó bo","位数":"wèi shù",
   "位数多的那个大":"wèi shù duō de nà ge dà","余数":"yú shù","作坊":"zuō fang","供应":"gōng yìng","值得":"zhí dé",
   "先数手指头":"xiān shǔ shǒu zhǐ tou","先算盒子里的":"xiān suàn hé zi lǐ de","兔子":"tù zi",
-  "兔子爱吃萝卜":"tù zi ài chī luó bo","关卡":"guān qiǎ","兴旺":"xīng wàng","写一写这个字":"xiě yī xiě zhè ge zì",
-  "几乎":"jī hū","凳子":"dèng zi","功夫":"gōng fu","勺子":"sháo zi","包子":"bāo zi",
+  "兔子爱吃萝卜":"tù zi ài chī luó bo","关卡":"guān qiǎ","兴旺":"xīng wàng",
+  "再想想换算后数字会变大还是变小":"zài xiǎng xiǎng huàn suàn hòu shù zì huì biàn dà hái shì biàn xiǎo",
+  "再认数字":"zài rèn shù zì","再遮住一部分":"zài zhē zhù yī bù fèn","写一写这个字":"xiě yī xiě zhè ge zì","几乎":"jī hū",
+  "凳子":"dèng zi","功夫":"gōng fu","勺子":"sháo zi","包子":"bāo zi",
   "千克差不多是两瓶矿泉水的重量":"qiān kè chà bù duō shì liǎng píng kuàng quán shuǐ de zhòng liàng",
   "友好相处":"yǒu hǎo xiāng chǔ","取得":"qǔ dé","句子":"jù zi","另一个页面更新了进度":"lìng yī gè yè miàn gēng xīn le jìn dù",
   "只对当前孩子生效":"zhǐ duì dāng qián hái zi shēng xiào","叶子上有一条小虫":"yè zi shàng yǒu yī tiáo xiǎo chóng",
-  "各种":"gè zhǒng","同一数学关卡只算一次":"tóng yī shù xué guān qiǎ zhǐ suàn yī cì","咱家":"zán jiā","哀号":"āi háo",
-  "哨子":"shào zi","哪个大":"nǎ ge dà","哪个词里有这个字":"nǎ ge cí lǐ yǒu zhè ge zì","商量":"shāng liáng","因为":"yīn wèi",
-  "块数":"kuài shù","大夫":"dài fū","头发":"tóu fà","夹子":"jiā zi","好奇":"hào qí","婆婆":"pó po","孩子":"hái zi",
+  "各种":"gè zhǒng","同一数学关卡只算一次":"tóng yī shù xué guān qiǎ zhǐ suàn yī cì",
+  "和孩子一起读这个字":"hé hái zi yī qǐ dú zhè ge zì","咱家":"zán jiā","哀号":"āi háo","哨子":"shào zi","哪个大":"nǎ ge dà",
+  "哪个词里有这个字":"nǎ ge cí lǐ yǒu zhè ge zì","商量":"shāng liáng","因为":"yīn wèi","块数":"kuài shù","大夫":"dài fū",
+  "头发":"tóu fà","夹子":"jiā zi","好奇":"hào qí","婆婆":"pó po","孩子":"hái zi",
   "小猫躲在桌子下面":"xiǎo māo duǒ zài zhuō zi xià miàn","就行":"jiù xíng","尺子上从":"chǐ zi shàng cóng","屋子":"wū zi",
   "帽子":"mào zi","应用题":"yìng yòng tí","弟弟":"dì di","张数":"zhāng shù","弯曲":"wān qū","弹珠":"dàn zhū","得一":"dé yī",
   "得七":"dé qī","得三":"dé sān","得九":"dé jiǔ","得二":"dé èr","得五":"dé wǔ","得八":"dé bā","得六":"dé liù","得到":"dé dào",
@@ -2282,17 +2344,19 @@ var PY_SEG = {
   "能干":"néng gàn","脖子":"bó zi","自己数数看":"zì jǐ shǔ shù kàn","自行车":"zì xíng chē","舌头":"shé tou",
   "舍不得":"shě bù dé","航行":"háng xíng","茄子":"qié zi","虫子":"chóng zi","行人":"xíng rén","行李":"xíng lǐ",
   "行走":"xíng zǒu","行驶":"xíng shǐ","袋子":"dài zi","袜子":"wà zi","被子":"bèi zi","裙子":"qún zi","裤子":"kù zi",
-  "要求":"yāo qiú","认字卡":"rèn zì kǎ","认数字":"rèn shù zì","谁的":"shéi de","谷子":"gǔ zi","贵重":"guì zhòng",
-  "跌倒":"diē dǎo","路边有一块大石头":"lù biān yǒu yī kuài dà shí tou","蹄子":"tí zi","这个图是哪个字":"zhè ge tú shì nǎ ge zì",
-  "这个字是几":"zhè ge zì shì jǐ","这个字读什么":"zhè ge zì dú shén me","这个拼音是哪个字":"zhè ge pīn yīn shì nǎ ge zì",
-  "这个游戏适合":"zhè ge yóu xì shì hé","这些题暂时出不了":"zhè xiē tí zàn shí chū bù liǎo","这是哪个字":"zhè shì nǎ ge zì",
-  "进行":"jìn xíng","重担":"zhòng dàn","重练":"chóng liàn","重要":"zhòng yào","重量":"zhòng liàng","金子":"jīn zi",
-  "钉子":"dīng zi","铲子":"chǎn zi","镜子":"jìng zi","长方形":"cháng fāng xíng","长短":"cháng duǎn","长脖":"cháng bó",
-  "长蛇":"cháng shé","长裤":"cháng kù","长颈鹿":"cháng jǐng lù","长龙":"cháng lóng","闯关次数":"chuǎng guān cì shù",
-  "间隔":"jiàn gé","鞋子":"xié zi","音乐":"yīn yuè","颗数":"kē shù","饺子":"jiǎo zi","驼背":"tuó bèi","骨头":"gǔ tou",
-  "鸭子":"yā zi","鸽子":"gē zi","鼻子":"bí zi",
+  "要求":"yāo qiú","认字卡":"rèn zì kǎ","认数字":"rèn shù zì","让孩子补上":"ràng hái zi bǔ shàng",
+  "请孩子用自己的话讲一遍故事":"qǐng hái zi yòng zì jǐ de huà jiǎng yī biàn gù shì","读一读这个字":"dú yī dú zhè ge zì",
+  "谁的":"shéi de","谷子":"gǔ zi","贵重":"guì zhòng","跌倒":"diē dǎo","路边有一块大石头":"lù biān yǒu yī kuài dà shí tou",
+  "蹄子":"tí zi","这个图是哪个字":"zhè ge tú shì nǎ ge zì","这个字是几":"zhè ge zì shì jǐ","这个字读什么":"zhè ge zì dú shén me",
+  "这个拼音是哪个字":"zhè ge pīn yīn shì nǎ ge zì","这个游戏适合":"zhè ge yóu xì shì hé",
+  "这些题暂时出不了":"zhè xiē tí zàn shí chū bù liǎo","这是哪个字":"zhè shì nǎ ge zì","进行":"jìn xíng","重担":"zhòng dàn",
+  "重练":"chóng liàn","重要":"zhòng yào","重量":"zhòng liàng","金子":"jīn zi","钉子":"dīng zi","铲子":"chǎn zi",
+  "镜子":"jìng zi","长方形":"cháng fāng xíng","长短":"cháng duǎn","长脖":"cháng bó","长蛇":"cháng shé","长裤":"cháng kù",
+  "长颈鹿":"cháng jǐng lù","长龙":"cháng lóng","闯关次数":"chuǎng guān cì shù","间隔":"jiàn gé","鞋子":"xié zi",
+  "音乐":"yīn yuè","颗数":"kē shù","饺子":"jiǎo zi","驼背":"tuó bèi","骨头":"gǔ tou","鸭子":"yā zi","鸽子":"gē zi",
+  "鼻子":"bí zi",
 };
-var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇啦坊处大夫头好婆子尽干应弟弹得思扎扫抹担挑挣教数曲更杆杠没泊片的看着磨种空笼筝簸系累给肚背茄行要觉谁重量长间难";
+var PY_AMB = "一不个中为乐了仔伯似作倒兴几分卡发只号呀和咱哇啦坊处大夫头好婆子尽干应弟弹得思扎扫抹担挑挣教数曲更杆杠没泊片的看着磨种空笼筝簸系累给肚背茄行要觉谁重量长间难";
 /* ══════════════════════════════════════════════════════════════
    汉字数学大冒险 · 主逻辑
    数据层（进度/星星/打卡）和界面层都在这里，通过 localStorage 持久化。
@@ -2316,7 +2380,7 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
       lastDay: '',
       levelStars: {},              // 关卡id → 历史最高星
       hanziSeen: {},               // 认过的字
-      mulDone: {},                 // 背熟的乘法口诀 key
+      mulDone: {},                 // 点过的乘法口诀 key
       traced: {},                  // 写过的字（描红写满一格才算）→ {字:1}
       traceStars: 0,               // 已经因写字发出去的星星数，防重复发
       wrong: [],                   // 错题本 [{q,a,why,t}]
@@ -2716,7 +2780,7 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
     ]
   };
   // 每个孩子自己的下一步。先复习没答对的，再根据今天已过的关卡推荐数学和认字。
-  function renderMission(p) {
+  function renderMission(p, pending) {
     const task = document.getElementById('home-task');
     const offer = (icon, hint, name, fn) => {
       document.getElementById('task-icon').textContent = icon;
@@ -2724,10 +2788,9 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
       document.getElementById('task-title').textContent = name;
       task.onclick = () => { sfx.tap(); fn(); };
     };
-    const pending = reviewable(p.wrong).filter(w => !w.reviewed);
     if (pending.length) {
       const batch = pending.slice(0, 5);
-      return offer('🎯', '还有 ' + pending.length + ' 道待复习', '再练 ' + batch.length + ' 道同类题',
+      return offer('🎯', '还有 ' + pending.length + ' 道待复习', '再练 ' + batch.length + ' 道题',
         () => startReview(batch, goHome));
     }
     const done = gateState().keys, levels = LEVELS[S.cur].math;
@@ -2755,6 +2818,7 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
     document.getElementById('st-star').textContent = p.stars;
     document.getElementById('st-streak').innerHTML = streak() + '<span class="u">天</span>';
 
+    const pending = reviewable(p.wrong).filter(w => !w.reviewed);
     const grid = document.getElementById('home-mods');
     grid.innerHTML = '';
     const gi = gateCheck();                       // 顺手把"刚打开门"那一刻的撒花补上
@@ -2771,10 +2835,14 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
         if (locked) { gatePrompt(gi); return; }    // 老曾要的：直接点就提示"先学习 21 分钟"
         route(m.goto);
       };
-      grid.appendChild(el);
+      if (m.goto === 'stars' && pending.length) {
+        el.classList.add('review-link');
+        el.setAttribute('aria-describedby', 'task-kicker');
+        grid.prepend(el);
+      } else grid.appendChild(el);
     });
 
-    renderMission(p);
+    renderMission(p, pending);
     const td = document.getElementById('home-today');
     const rows = Object.keys(p.days).filter(d => p.days[d] > 0).sort().slice(-7).reverse()
       .map(d => '<div class="list-row"><span class="k">' + esc(d) + '</span><span class="v">' +
@@ -3203,14 +3271,18 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
       return s.k === 'mul' && S.cur === 'da';
     });
   }
-  function startReview(items, backFn) {
+  const reviewGroup = (s, groups) => s.group && groups.find(g =>
+    g.key === s.group && g.words.some(x => x.z === s.z));
+  function startReview(items, backFn, focus) {
+    let groups;
     const list = reviewable(items).map(w => {
       const s = w.src;
       let q;
       if (s.k === 'hanzi') {
         const pool = hanziPool();
         // 分组题保留原字表及其读音，老存档缺分组时仍进综合认字账。
-        const group = s.group && allHanziGroups().find(g => g.key === s.group && g.words.some(x => x.z === s.z));
+        if (!groups) groups = allHanziGroups();
+        const group = reviewGroup(s, groups);
         const word = (group ? group.words : pool).find(x => x.z === s.z);
         q = hanziQFactory(pool, group ? group.key : 'hanzi_quiz').one(word);
       } else if (s.k === 'math') {
@@ -3224,7 +3296,7 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
       return q;
     });
     if (!list.length) return toast('这些题暂时出不了');
-    startQuiz({ title: '🎯 再练错题', key: 'wrong_redo', list, backFn });
+    startQuiz({ title: focus ? focus.title : '🎯 再练错题', key: 'wrong_redo', list, backFn, focus });
   }
   function correctionHtml(w) {
     return '<div class="item"><b>' + esc(w.q) + '</b><br>' +
@@ -3270,13 +3342,22 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
       (cfg.key ? '<br><span style="font-size:13px;color:var(--ink3)">' +
         (best > 0 ? '这一关历史最好：' + '⭐'.repeat(best) : '这一关还没拿到星星，再来一次就有了') +
         '</span>' : '');
+    const progress = document.getElementById('rs-progress');
+    progress.classList.toggle('hide', !cfg.focus);
+    progress.onclick = null;
+    if (cfg.focus) {
+      const left = cfg.focus.items.filter(w => !w.reviewed).length;
+      document.getElementById('rs-detail').textContent = '答对 ' + right + ' / ' + n + ' 题 · ' +
+        (left ? '这组还剩 ' + left + ' 道' : '这组都答对啦！');
+      progress.onclick = () => { sfx.tap(); cfg.backFn(); };
+    }
     const batch = reviewable(Q.wrongs.map(w => w.entry));
     const review = document.getElementById('rs-review');
     review.classList.toggle('hide', !batch.length);
     document.getElementById('rs-note').classList.toggle('hide', !batch.length);
     document.getElementById('rs-note').textContent = '汉字和数字练原字，数学和口诀换同类题';
     review.textContent = '🎯 再练这 ' + batch.length + ' 道';
-    review.onclick = () => { sfx.tap(); startReview(batch, cfg.backFn); };
+    review.onclick = () => { sfx.tap(); startReview(batch, cfg.backFn, cfg.focus); };
     document.getElementById('rs-wrong').classList.toggle('hide', !Q.wrongs.length);
     document.getElementById('rs-wrong-items').innerHTML = Q.wrongs.map(correctionHtml).join('');
     if (stars >= 2) { sfx.win(); confetti(30); } else if (stars >= 1) { sfx.ok(); confetti(10); }
@@ -3355,12 +3436,18 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
         const b2 = document.createElement('button');
         b2.textContent = k;
         b2.onclick = () => {
+          // 自动换题后挡住上一键的连点，题内仍可快速输入 11 等重复数字。
+          if (!T.typed && k === T.lastDigit && performance.now() < T.repeatUntil) return;
           if (k === '⌫') T.typed = T.typed.slice(0, -1);
           else if (k === '✓') return checkTimed();
           else if (T.typed.length < 6) T.typed += k;
           document.getElementById('timed-ans').innerHTML = T.typed || '<span class="caret"></span>';
           // 限时模式：位数够了就自动判，省得每次都点确定
-          if (T.typed.length >= String(T.q.answer).length) checkTimed();
+          if (T.typed.length >= String(T.q.answer).length) {
+            T.lastDigit = k;
+            T.repeatUntil = performance.now() + 180;
+            checkTimed();
+          }
         };
         pad.appendChild(b2);
       });
@@ -3877,7 +3964,88 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
   }
 
   /* ═══════════ 星星 / 报告 / 错题本 / 设置 ═══════════ */
-  function openStars() {
+  // 陪练只按错题来源分组，不靠正确率给孩子贴标签。题目仍由 startReview 生成。
+  const COACH_HINTS = {
+    count: '手指点一个，嘴里数一个。最后数到几？',
+    more: '让左右两边的物品一一配对，哪边还有多的？',
+    shape: '沿着图形走一圈，找找有几个角。再比一比边的长短。',
+    pattern: '一起拍手念一遍，哪几个图案在重复？',
+    add5: '两只手各伸出几个手指？合起来数一数。',
+    add10: '摆两排小积木，合在一起，一边点一边数。',
+    sub10: '拿几块积木摆一摆。拿走一些，还剩几块？',
+    add100: '先加个位，满 10 根就捆成一捆。十位要加几？',
+    sub100: '先看个位够不够减。不够时，拆一捆换成 10 根。',
+    mul: '先看每组有几个，一共有几组？再说一句乘法口诀。',
+    div: '分好后，数一数每盘有几个。再用乘法验算。',
+    rem: '先数一数装满了几袋。剩下的还够再装一袋吗？',
+    mix: '图里有几组，每组有几个？接下来是添上，还是拿走？',
+    mj: '一起念一句口诀。再遮住一部分，让孩子补上。',
+    cmpnum: '先比位数。位数一样，就从左往右比。都相同，填等号。',
+    vert: '先把个位对齐，从右往左算。给进位或借位做个小记号。',
+    unit: '先说说两个单位之间的关系，再想想换算后数字会变大还是变小。',
+    word: '请孩子用自己的话讲一遍故事。题目问什么？给了哪些条件？',
+    num: '读一读这个字，再用手指表示它是几。',
+    hanzi: '和孩子一起读这个字，再用它说一个词。'
+  };
+  function renderCoach(ready, pending, hzGroups, preferred) {
+    const card = document.getElementById('coach');
+    const practice = document.getElementById('coach-practice');
+    const picker = document.getElementById('coach-group');
+    const start = document.getElementById('coach-start');
+    picker.setAttribute('aria-describedby', 'coach-tip');
+    picker.replaceChildren();
+    picker.onchange = start.onclick = null;
+    card.classList.toggle('hide', !ready.length);
+    if (!ready.length) return;
+    document.getElementById('coach-book').onclick = () => {
+      const book = document.getElementById('wrongbook-card');
+      book.focus({preventScroll: true});
+      book.scrollIntoView({block: 'start'});
+    };
+    document.getElementById('coach-title').textContent = pending.length
+      ? '陪' + KID().name + '练一练' : KID().name + '已完成复习 ✓';
+    practice.classList.toggle('hide', !pending.length);
+    if (!pending.length) return;
+    const buckets = new Map();
+    for (const w of pending) {
+      const s = w.src;
+      let key = s.k, hint = s.k, title;
+      if (s.k === 'math') {
+        const level = LEVELS[S.cur].math.find(m => m.id === s.id);
+        key = 'math:' + level.id;
+        hint = level.id;
+        title = level.name;
+      } else if (s.k === 'hanzi') {
+        const g = reviewGroup(s, hzGroups);
+        key = 'hanzi:' + (g ? g.key : 'all');
+        title = !g ? '综合认字' : g.kind === 'theme' ? g.name
+          : g.book + ' ' + g.name + (g.kind === 'xie' ? ' 写字' : ' 识字');
+      } else if (s.k === 'mul') {
+        title = '乘法表抽背';
+        hint = 'mj';
+      } else title = '认数字';
+      if (!buckets.has(key)) buckets.set(key, { key, title, hint: COACH_HINTS[hint], items: [] });
+      buckets.get(key).items.push(w);
+    }
+    // 数量相同时沿用错题本的新旧顺序。返回时若本组还有题，留在刚才选的一组。
+    const groups = [...buckets.values()].sort((a, b) => b.items.length - a.items.length);
+    groups.forEach(g => picker.add(new Option(g.title + ' · ' + g.items.length + ' 道', g.key)));
+    picker.disabled = groups.length === 1;
+    if (buckets.has(preferred)) picker.value = preferred;
+    function select() {
+      const g = buckets.get(picker.value);
+      const batch = g.items.slice(0, 3);
+      const kind = batch[0].src.k;
+      document.getElementById('coach-tip').textContent = g.hint;
+      start.textContent = kind === 'hanzi' || kind === 'num'
+        ? (kind === 'hanzi' ? '再认汉字' : '再认数字') + ' · 练 ' + batch.length + ' 道 →'
+        : '练 ' + batch.length + ' 道同类题 →';
+      start.onclick = () => { sfx.tap(); startReview(batch, () => openStars(g.key), g); };
+    }
+    picker.onchange = select;
+    select();
+  }
+  function openStars(preferred) {
     const p = ME();
     document.getElementById('achv-star').textContent = p.stars;
     const nextMedal = [20, 60, 150].find(n => n > p.stars);
@@ -3904,7 +4072,7 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
     rows.push(['闯关次数', p.totalPlays + ' 次']);
     rows.push(['认过的字', p.hanziLearned + ' 个']);
     rows.push(['写过的字', tracedCount() + ' 个']);
-    if (S.cur === 'da') rows.push(['背熟口诀', p.mulPassed + ' / 45 句']);
+    if (S.cur === 'da') rows.push(['点过的口诀', p.mulPassed + ' / 45 句']);
     /* 认字闯关以前**完全没进报告**：汉字题的 _key 没设，全落进 stats.misc，
        而报告只遍历数学关卡——孩子练了半屏汉字，家长这边一个数都看不见。 */
     const hzGroups = allHanziGroups();
@@ -3936,11 +4104,12 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
       (hzWeak.length ? '<div style="margin-top:12px;font-size:13px;color:var(--ink2)">认字按单元正确率（低→高）：</div>' +
         hzWeak.map(w => rateRow(w, '')).join('') : '');
     const wb = document.getElementById('wrongbook-card');
+    const ready = reviewable(p.wrong);
+    const pending = ready.filter(w => !w.reviewed);
+    renderCoach(ready, pending, hzGroups, preferred);
     if (!p.wrong.length) {
       wb.innerHTML = '<div class="empty-tip">还没有错题，继续保持 👍</div>';
     } else {
-      const ready = reviewable(p.wrong);
-      const pending = ready.filter(w => !w.reviewed);
       const batch = (pending.length ? pending : ready).slice(0, 10);
       const order = [...pending, ...ready.filter(w => w.reviewed), ...p.wrong.filter(w => !ready.includes(w))];
       wb.innerHTML = '<b>待复习 ' + pending.length + ' 道 · 重练答对 ' + (ready.length - pending.length) + ' 道</b>' +
@@ -3963,6 +4132,11 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
     document.getElementById('set-goal').textContent = S.goal;
     document.getElementById('set-rate').textContent = S.rate < 1 ? '慢' : S.rate > 1 ? '快' : '正常';
     showScreen('screen-stars');
+    if (pending.length) {
+      const picker = document.getElementById('coach-group');
+      (picker.disabled ? document.getElementById('coach-start') : picker).focus({preventScroll: true});
+      document.getElementById('coach').scrollIntoView({block: 'nearest'});
+    }
   }
 
   /* ═══════════ 游戏乐园（边玩边学 · 每日上限防沉迷） ═══════════ */
@@ -4108,7 +4282,7 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
     document.getElementById('rs-again').onclick = () => {
       sfx.tap();
       const cfg = Q.cfg;
-      if (cfg.key === 'wrong_redo') return startReview(Q.list.map(q => q._review), cfg.backFn);
+      if (cfg.key === 'wrong_redo') return startReview(Q.list.map(q => q._review), cfg.backFn, cfg.focus);
       startQuiz(cfg);
     };
 
@@ -4161,7 +4335,7 @@ var PY_AMB = "一不个中为乐了仔伯似作倒兴几卡发只号呀和咱哇
      取音顺序：在**点中的那一块文字**里找盖住这个字的、最长的 PY_SEG 键；
                命中就用它的音，没命中就用 PY_CHAR。
                —— 「按词定音」能成立，全靠这个最长匹配：键是词，能匹配在长句里。 */
-  const PY_SKIP = 'button,.choice,.ci-chip,.chip,.map-item,.numpad,input,textarea,a,' +
+  const PY_SKIP = 'button,.choice,.ci-chip,.chip,.map-item,.numpad,input,textarea,select,a,' +
                   'canvas,.icon-btn,.switch,.py-pop,[data-goal],[data-rate],[data-back]';
   let PY_MAXLEN = 2;
   for (const k in PY_SEG) if (k.length > PY_MAXLEN) PY_MAXLEN = k.length;

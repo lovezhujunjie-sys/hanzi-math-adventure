@@ -55,14 +55,14 @@
 //                   点击，就凭空弹出一个字的拼音气泡还朗读出来（老曾看到的是「星」字）。修法：注音
 //                   只认「本页 pointerdown → click」成对的事件，残留点击没有配套按下一律忽略；正常
 //                   点字注音不受影响。已用「放回 bug → 断言叫」验证过（t-py.js 的 ghost 断言）。
-const VERSION = 'hm-2026-12-15.6';
+const VERSION = 'hm-2026-12-16.7';
 const INDEX = new URL('./index.html', self.location.href).href;
 
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(VERSION)
-      .then(c => c.addAll([INDEX]))
-      .catch(() => {})            // 首次预缓存失败不能把 SW 卡死在 installing
+      // 预缓存失败时不接管旧页面，仍可用上一版离线练习。
+      .then(c => c.add(new Request(INDEX, {cache:'reload'})))
       .then(() => self.skipWaiting())
   );
 });
@@ -86,21 +86,18 @@ self.addEventListener('fetch', e => {
   //    而缓存里存的 key 是 …/index.html —— 两者 URL 不同，
   //    直接 match 会永远落空，缓存形同虚设（这是 SW 最常见的坑）。
   if (url.pathname !== new URL(INDEX).pathname && url.pathname !== new URL('./', INDEX).pathname) return;
-  const key = INDEX;
-
-  e.respondWith((async () => {
-    const cache = await caches.open(VERSION);
-    const cached = await cache.match(key);
-    // 后台更新：故意不 await，让它自己慢慢跑；失败也不影响这次返回什么
-    const net = fetch(req).then(res => {
-      if (res && res.status === 200 && res.type === 'basic') {
-        cache.put(key, res.clone()).catch(() => {});
-      }
-      return res;
-    }).catch(() => null);
-    // 有缓存立刻给（这就是秒开的来源）；没有才等网络
-    return cached || (await net) || new Response('离线，且本地没有缓存', {
-      status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-    });
-  })());
+  const cache = caches.open(VERSION);
+  // 强制向源站核对，避免浏览器把仍在十分钟有效期内的旧首页写回新版本。
+  const fresh = fetch(req, {cache:'no-cache'}).catch(() => null);
+  e.waitUntil(fresh.then(async res => {
+    if (res && res.status === 200 && res.type === 'basic' &&
+        (res.headers.get('content-type') || '').includes('text/html')) {
+      const copy = res.clone();
+      await (await cache).put(INDEX, copy);
+    }
+  }).catch(() => {}));
+  e.respondWith((async () => (await (await cache).match(INDEX)) || (await fresh) ||
+    new Response('离线，且本地没有缓存', {
+      status:503, headers:{'Content-Type':'text/plain; charset=utf-8'}
+    }))());
 });

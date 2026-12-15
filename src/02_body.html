@@ -124,6 +124,7 @@
       <button class="btn ghost" id="rs-home">🏠 回家</button>
       <button class="btn primary" id="rs-again">🔁 再来一次</button>
     </div>
+    <button class="btn ghost sm hide" id="rs-progress">回到陪练</button>
     <div class="card wrong-list hide" id="rs-wrong">
       <h3>这几题再看看 👇</h3>
       <div id="rs-wrong-items"></div>
@@ -219,12 +220,25 @@
     <div class="big-count" id="achv-star">0</div>
     <div style="font-size:14px;color:var(--ink2)" id="achv-sub">再攒点星星换奖杯</div>
   </div>
+  <section class="card hide" id="coach" aria-labelledby="coach-title">
+    <div class="coach-head">
+      <b id="coach-title"></b>
+      <button type="button" id="coach-book">看错题本 ↓</button>
+    </div>
+    <div id="coach-practice">
+      <select id="coach-group" aria-label="选择陪练题型"></select>
+      <div aria-live="polite" aria-atomic="true">
+        <p id="coach-tip"></p>
+        <button class="btn" id="coach-start"></button>
+      </div>
+    </div>
+  </section>
   <div class="sect-title">🎖️ 我的奖章</div>
   <div class="achv-grid" id="achv-grid"></div>
   <div class="sect-title">📊 学习报告 <span class="hint">给爸爸妈妈看的</span></div>
   <div class="card" id="report-card"></div>
   <div class="sect-title">📚 错题本 <span class="hint">答错的题自动收进来</span></div>
-  <div class="card" id="wrongbook-card"></div>
+  <div class="card" id="wrongbook-card" tabindex="-1"></div>
   <div class="sect-title">⚙️ 设置</div>
   <div class="card">
     <div class="list-row"><span class="k">每日目标（分钟）</span><span class="v" id="set-goal">20</span></div>

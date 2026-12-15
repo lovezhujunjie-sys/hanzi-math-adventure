@@ -170,9 +170,141 @@ def test(browser, origin):
     ctx.close()
 
 
+
+def test_coach(browser, origin):
+    """用临时档案混入不同来源的错题，按家长实际操作路径重练。"""
+    ctx = browser.new_context(viewport={"width": 320, "height": 568}, is_mobile=True,
+                              has_touch=True, reduced_motion="reduce")
+    page = ctx.new_page()
+    page.set_default_timeout(7000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(origin + "/")
+    tap = page.tap
+    group = page.locator("#coach-group")
+    stars = '.mod:has-text("错题本")'
+
+    def snapshot(name):
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), name
+        if OUT:
+            page.screenshot(path=str(OUT / (name + ".png")), animations="disabled")
+
+    def child(k):
+        return page.evaluate("k => JSON.parse(localStorage.hm_state_v1).profiles[k]", k)
+
+    def question():
+        return page.evaluate("() => {const q=__hm.quiz();return q.list[q.i]}")
+
+    def right():
+        q = question()
+        if q.get("input"):
+            for digit in str(q["answer"]):
+                page.locator("#numpad button", has_text=digit).tap()
+            tap("#answer-ok")
+        else:
+            i = next(i for i, x in enumerate(q["choices"]) if str(x) == str(q["answer"]))
+            page.locator("#q-choices .choice").nth(i).tap()
+
+    tap(".kid-card.da")
+    tap(stars)
+    assert page.is_visible("#screen-stars") and not page.is_visible("#coach")
+    # 1 道已订正、2 道仅可回看、3 组不同账本。先让每一组都可在手机上选择。
+    page.evaluate("""() => {
+      const s = JSON.parse(localStorage.hm_state_v1);
+      const math = id => ({src:{k:'math',id}, q:'17 + 13 = ?', a:'30', you:'20'});
+      s.profiles.da.wrong = [
+        {q:'早期记录',a:'3'}, {...math('rem'),reviewed:true}, math('count'),
+        {src:{k:'hanzi',z:'两',group:'s1-xie-1'}, q:'两',a:'两人',you:'手心'},
+        ...Array.from({length:4},()=>math('add100')),
+        math('sub100'),math('sub100')];
+      s.profiles.er.wrong = [{src:{k:'num',n:8},q:'八',a:'8',you:'7'}];
+      localStorage.hm_state_v1 = JSON.stringify(s);
+    }""")
+    page.reload()
+    tap(stars)
+    assert group.locator("option").count() == 3
+    assert group.input_value() == "math:add100" and "满 10 根" in page.inner_text("#coach-tip")
+    assert "待复习 7 道" in page.inner_text("#wrongbook-card")
+    assert "3 道同类题" in page.inner_text("#coach-start")
+    assert page.locator("#coach-start").bounding_box()["y"] < 520
+    snapshot("陪练-待复习最多")
+    tap("#coach-book")
+    assert page.evaluate("document.activeElement.id === 'wrongbook-card'")
+    assert abs(page.locator("#wrongbook-card").bounding_box()["y"] - 40) < 3
+    tap("#coach-start")
+    assert [q["_key"] for q in page.evaluate("__hm.quiz().list")] == ["add100"] * 3
+    tap("#quiz-back")
+    group.select_option("math:sub100")
+    assert "拆一捆" in page.inner_text("#coach-tip")
+    tap("#coach-start")
+    assert page.inner_text("#quiz-count") == "1/2" and question()["_key"] == "sub100"
+    right()
+    page.wait_for_function("__hm.quiz().i === 1")
+    page.locator("#numpad button", has_text="9").tap()
+    page.locator("#numpad button", has_text="9").tap()
+    page.locator("#numpad button", has_text="9").tap()
+    tap("#answer-ok")
+    tap("#q-next")
+    assert "这组还剩 1 道" in page.inner_text("#rs-detail")
+    snapshot("陪练-一对一错")
+    tap("#rs-review")
+    assert page.inner_text("#quiz-count") == "1/1" and question()["_key"] == "sub100"
+    tap("#quiz-back")
+    assert group.input_value() == "math:sub100" and "1 道" in page.inner_text("#coach-start")
+    tap("#coach-start")
+    right()
+    page.wait_for_selector("#rs-progress")
+    assert "这组都答对" in page.inner_text("#rs-detail")
+    tap("#rs-progress")
+    assert group.input_value() == "math:add100" and group.locator("option").count() == 2
+    assert child("da")["stats"]["sub100"] == {"total": 3, "right": 2}
+    assert len(child("da")["wrong"]) == 10
+    print("✓ 待复习最多的同类题优先，每批最多三道。切换题型、只重练本轮错题、结算返回与剩余数正确")
+
+    group.select_option("hanzi:s1-xie-1")
+    snapshot("陪练-认字分组")
+    tap("#coach-start")
+    assert question()["_src"]["z"] == "两" and question()["_key"] == "s1-xie-1"
+    right()
+    page.wait_for_selector("#rs-progress")
+    tap("#rs-again")
+    assert question()["_key"] == "s1-xie-1"
+    right()
+    page.wait_for_selector("#rs-progress")
+    tap("#rs-progress")
+    assert child("da")["stats"]["s1-xie-1"] == {"total": 2, "right": 2}
+    assert group.is_disabled() and group.input_value() == "math:add100"
+    before = child("da")
+    tap("#screen-stars [data-back]")
+    tap("#home-switch")
+    tap(".kid-card.er")
+    tap(stars)
+    assert group.input_value() == "num" and "二宝" in page.inner_text("#coach-title")
+    snapshot("陪练-认数字")
+    tap("#coach-start")
+    assert question()["answer"] == "8"
+    right()
+    page.wait_for_selector("#rs-progress")
+    tap("#rs-progress")
+    assert "已完成复习" in page.inner_text("#coach-title") and not page.is_visible("#coach-start")
+    assert child("er")["wrong"][0]["reviewed"] and child("da") == before
+    page.reload()
+    tap(stars)
+    assert "已完成复习" in page.inner_text("#coach-title")
+    tap("#wb-redo")
+    right()
+    page.wait_for_selector("#rs-home")
+    assert not page.is_visible("#rs-progress")
+    assert not errors, errors
+    print("✓ 认字分组、再来一次保留学科归属。换人后只练本人的原数字，完成并刷新后不再提示待练")
+    ctx.close()
+
+
 if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), LocalApp) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         with pw.chromium.launch(channel="chrome") as chrome:
-            test(chrome, "http://127.0.0.1:" + str(server.server_port))
+            origin = "http://127.0.0.1:" + str(server.server_port)
+            test(chrome, origin)
+            test_coach(chrome, origin)
         server.shutdown()
