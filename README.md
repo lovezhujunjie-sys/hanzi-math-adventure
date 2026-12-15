@@ -35,7 +35,7 @@
 - `sw.js`：Service Worker 离线缓存，stale-while-revalidate 策略（秒开 + 后台悄悄更新）。🔴 **每次改 `index.html` 都要顶 `sw.js` 里的 `VERSION`**，否则老缓存不清、孩子看到旧版。
 - Web Speech API 做中文朗读（TTS），Web Audio API 实时合成音效（零音频文件）。
 - Canvas 描红、SVG 数学教具（小棒 / 十格阵 / 点阵）。
-- 拼音点读系统：1667 个字的默认读音 + 233 条词语读音，多音字按词定音。
+- 拼音点读系统：1665 个字的默认读音 + 234 条词语读音，多音字按词定音。
 
 ## 视觉设计
 
