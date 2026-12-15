@@ -1,7 +1,7 @@
 // sw.js —— 离线缓存：让「汉字·数学 大冒险」第二次打开不用等网络
 //
 // 🔴 为什么需要它：
-//    这是给两个小孩用的 App——麟轩做作业、曾强在车上闹着要玩，这些时候
+//    这是给两个小孩用的 App——在家做作业、在车上玩，这些时候
 //    网速都不由我们说了算。缓存下来就永远不受网络摆布。
 //
 // 🔴 为什么选 stale-while-revalidate（缓存先给、后台悄悄更新）：
@@ -55,7 +55,8 @@
 //                   点击，就凭空弹出一个字的拼音气泡还朗读出来（老曾看到的是「星」字）。修法：注音
 //                   只认「本页 pointerdown → click」成对的事件，残留点击没有配套按下一律忽略；正常
 //                   点字注音不受影响。已用「放回 bug → 断言叫」验证过（t-py.js 的 ghost 断言）。
-const VERSION = 'hm-2026-09-20.7';const INDEX = new URL('./index.html', self.location.href).href;
+const VERSION = 'hm-2026-12-15.5';
+const INDEX = new URL('./index.html', self.location.href).href;
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -69,7 +70,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => /^hm-\d{4}-\d{2}-\d{2}/.test(k) && k !== VERSION).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -84,7 +85,8 @@ self.addEventListener('fetch', e => {
   //    打开页面时请求的是仓库目录形式（…/hanzi-math-adventure/），
   //    而缓存里存的 key 是 …/index.html —— 两者 URL 不同，
   //    直接 match 会永远落空，缓存形同虚设（这是 SW 最常见的坑）。
-  const key = req.mode === 'navigate' ? INDEX : req.url;
+  if (url.pathname !== new URL(INDEX).pathname && url.pathname !== new URL('./', INDEX).pathname) return;
+  const key = INDEX;
 
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);

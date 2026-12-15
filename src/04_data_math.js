@@ -35,7 +35,7 @@ const WORD_ITEMS = [
 /* 🔴 人名分两类：主角只能是小朋友（应用题的钱物都发生在孩子身上），
       长辈只出现在「给他/送他」这一侧。原来混在一起会出「李老师有68元…妈妈又给了他28元」
       这种别扭句子——老师怎么会从妈妈那儿拿钱？ */
-const WORD_KIDS   = ['麟轩','曾强','小明','小红','丁丁','冬冬'];
+const WORD_KIDS   = ['小雨','小林','小明','小红','丁丁','冬冬'];
 const WORD_ELDERS = ['妈妈','奶奶','外婆','姑姑'];
 const WORD_PLACES = ['超市','学校','家里','书店'];
 
@@ -102,7 +102,8 @@ function dotArray(rows, cols, e) {
 function plates(n, e) { return e.repeat(n); }
 // 十格阵：把 10 以内的数画进格子里，一眼看出多少
 function tenFrame(n, e) {
-  return Array.from({ length: 10 }, (_, i) => i < n ? e : '⬜').join('');
+  const cells = Array.from({ length: 10 }, (_, i) => i < n ? e : '⬜');
+  return cells.slice(0,5).join('') + '<br>' + cells.slice(5).join('');
 }
 /* 比大小的「看得见」：两位数画小棒，三位数改画数位分解。
    🔴 三位数绝不能用 sticks()——999 要画 99 捆小棒，几百个 SVG 会把页面卡死。 */
@@ -144,7 +145,7 @@ const GEN = {
              sub: '数一数，有几' + it.m + it.n + '？',
              say: '数一数，一共有几' + it.m + it.n, ...o,
              why: '一个一个点着数：' + Array.from({length:n},(_,i)=>i+1).join('、'),
-             whyHtml: '<div style="font-size:26px;letter-spacing:8px">' + tenFrame(n, it.e) + '</div><div style="font-size:12px">十格阵：摆满 10 格，就是 10 ' + it.m + '</div>' };
+             whyHtml: '<div class="ten-frame">' + tenFrame(n, it.e) + '</div><div style="font-size:12px">十格阵：摆满 10 格，就是 10 ' + it.m + '</div>' };
   },
   /* —— 二宝：比多少 —— */
   /* 🔴 比多少原来整道题是空的：两组东西塞在 groups 字段里，而答题屏根本不读 groups
@@ -177,12 +178,17 @@ const GEN = {
       '三角形': '<svg viewBox="0 0 100 100" width="150" height="150"><polygon points="50,8 94,90 6,90" fill="#37bf7a"/></svg>',
       '长方形': '<svg viewBox="0 0 100 100" width="150" height="150"><rect x="4" y="22" width="92" height="56" rx="3" fill="#9b6ef3"/></svg>'
     };
+    const details = {
+      '圆形': '边是弯弯的，没有角。',
+      '正方形': '四条边一样长，四个角都是直角。',
+      '三角形': '三条边，三个角。',
+      '长方形': '四条边，对边一样长，四个角都是直角。'
+    };
     const names = Object.keys(SVG);
     const t = pick(names);
     return { big: SVG[t], sub: '这是什么形状？',
              choices: shuffle(names), answer: t, choiceClass: 'txt', say: '这是什么形状',
-             whyHtml: t + '：' + (t==='圆形'?'圆圆的，没有角，会滚':t==='正方形'?'四条边一样长，四个角都是直角':'三条边，三个角'),
-             why: t + (t==='圆形'?' 圆圆的，没有角':t==='正方形'?' 四条边一样长':' 三条边，三个角') };
+             why: t + '，' + details[t] };
   },
   /* —— 二宝：找规律 —— */
   pattern() {
@@ -197,8 +203,8 @@ const GEN = {
              sub: '接下来应该是什么？', choices: shuffle([...new Set(pool)]), answer: ans,
              choiceClass: 'txt', say: '接下来应该是什么', why: '它一直按「' + unit.join('') + '」这样重复。' };
   },
-  /* —— 二宝：10 以内加法（实物 + 十格阵，把「凑十」看见） —— */
-  add10() { return this._as(ri(1,5), ri(1,4)); },
+  /* —— 二宝：10 以内加法（实物 + 十格阵，合起来数） —— */
+  add10() { return this._as(ri(1,5), ri(1,5)); },
   add5()  { return this._as(ri(1,3), ri(1,2)); },
   _as(a, b) {
     const it = pick(WORD_ITEMS);
@@ -208,9 +214,8 @@ const GEN = {
              choices: shuffle(options4(a+b, wrongOps(a,b,a+b), 0, 20).choices), answer: String(a+b),
              say: a + ' 加 ' + b + ' 等于几',
              why: '把 ' + a + ' 和 ' + b + ' 合起来，一个一个数：' + (a+b) + ' ' + it.m + '。',
-             whyHtml: '<div style="font-size:26px;letter-spacing:3px">' + tenFrame(a, it.e) + '</div>' +
-                      '<div style="font-size:26px;letter-spacing:3px">' + tenFrame(b, it.e) + '</div>' +
-                      '<div style="font-size:13px;margin-top:6px">凑十法：' + a + ' 和 ' + b + ' 合起来就是 ' + (a+b) + '</div>' };
+             whyHtml: '<div class="ten-frame">' + tenFrame(a+b, it.e) + '</div>' +
+                      '<div style="font-size:13px;margin-top:6px">合起来数：' + a + ' 和 ' + b + ' 合起来就是 ' + (a+b) + '</div>' };
   },
   /* —— 二宝：10 以内减法 —— */
   sub10() { const a = ri(3,10), b = ri(1,a-1); return this._ss(a,b); },
@@ -220,20 +225,22 @@ const GEN = {
     for (let i = a - b; i < a; i++) boxes[i] = '❌';
     return { big: '',
              emoji: '<div style="letter-spacing:6px">' + it.e.repeat(a) + '</div><div style="font-size:16px;color:#f2544b">划掉 ' + b + ' ' + it.m + ' ❌</div>',
-             sub: a + ' ' + it.m + it.n + '，吃掉 ' + b + ' ' + it.m + '，还剩几' + it.m + '？',
+             sub: a + ' ' + it.m + it.n + '，拿走 ' + b + ' ' + it.m + '，还剩几' + it.m + '？',
              choices: shuffle(options4(a-b, wrongOps(a,b,a-b), 0, 20).choices), answer: String(a-b),
              say: a + ' 减 ' + b + ' 等于几',
              why: a + ' ' + it.m + '划掉 ' + b + ' ' + it.m + '，还剩 ' + (a-b) + ' ' + it.m + '。',
-             whyHtml: '<div style="font-size:26px;letter-spacing:3px">' + boxes.join('') + '</div>' +
+             whyHtml: '<div class="ten-frame">' + boxes.slice(0,5).join('') + '<br>' + boxes.slice(5).join('') + '</div>' +
                       '<div style="font-size:13px;margin-top:6px">划掉的 ' + b + ' ' + it.m + '不算，剩下 ' + (a-b) + ' ' + it.m + '</div>' };
   },
   /* —— 大宝：100 以内加法 —— */
   add100() {
+    // 按个位构造进位与不进位两种情形，十位再按和的上限取值。
+    // 不能生成完再把一个加数改大，否则和会超过 100。
     const carry = Math.random() < 0.6;
-    let a, b;
-    if (carry) { a = ri(11, 88); b = ri(10, 99 - a); if ((a%10)+(b%10) < 10) a += (10 - (a%10)); if (a > 89) a = 35; }
-    else { a = ri(10, 60); b = ri(10, 80 - a); if ((a%10)+(b%10) >= 10) b -= ((a%10)+(b%10)) - 9; }
-    const s = a + b;
+    const x = ri(carry ? 1 : 0, 9), y = carry ? ri(10-x, 9) : ri(0, 9-x);
+    const maxTens = Math.floor((100 - x - y) / 10);
+    const u = ri(1, maxTens - 1), v = ri(1, maxTens - u);
+    const a = 10*u + x, b = 10*v + y, s = a + b;
     return { big: '', input: true, answer: String(s),
              emoji: '<div style="font-size:19px;line-height:1.9">' + sticks(a) + '<br>➕<br>' + sticks(b) + '</div>',
              sub: STICK_LEGEND + '<div style="margin-top:6px">一共有多少根小棒？</div>',
@@ -242,25 +249,29 @@ const GEN = {
                 把小棒图搬进来既拖慢速度、又会把键盘和「确定」顶出屏幕。
                 关卡屏不受影响，图都还在（drill 只有限时屏读）。 */
              drill: a + ' + ' + b + ' = ?',
-             why: '个位 ' + (a%10) + '+' + (b%10) + ('=' + ((a%10)+(b%10))) + '，十位 ' + Math.floor(a/10) + '+' + Math.floor(b/10) + '，得 ' + s + '。',
+             why: '个位 ' + x + '+' + y + '=' + (x+y) + (carry ? '，写 ' + s%10 + ' 进 1' : '') +
+                  '。十位 ' + u + '+' + v + (carry ? '+1' : '') + '=' + Math.floor(s/10) +
+                  (s === 100 ? '，10 个十是 1 个百' : '') + '。' + a + ' + ' + b + ' = ' + s + '。',
              whyHtml: '<div style="font-size:22px;line-height:1.8">' + sticks(s) + '</div>' +
                       '<div style="font-size:13px;margin-top:4px">' + a + ' 根加 ' + b + ' 根，一共 ' + s + ' 根。</div>' };
   },
   /* —— 大宝：100 以内减法 —— */
   sub100() {
     const borrow = Math.random() < 0.6;
-    let a, b;
-    if (borrow) { a = ri(31, 95); b = ri(12, a - 10); if ((a%10) >= (b%10)) { a = a - (a%10) + ri(1,8); if (a <= b) a = b + ri(11,30); } }
-    else { a = ri(30, 99); b = ri(10, a - 5); if ((a%10) < (b%10)) b = b - (b%10); if (b < 10) b = 10; }
-    const s = a - b;
+    const x = ri(0, borrow ? 8 : 9), y = borrow ? ri(x+1, 9) : ri(0, x);
+    const u = ri(3, 9), v = ri(1, u-1);
+    const a = 10*u + x, b = 10*v + y, s = a - b;
     return { big: '', input: true, answer: String(s),
              emoji: '<div style="font-size:19px;line-height:1.9">' + sticks(a) + '<br>➖ ' + b + ' 根<br>' + sticks(b) + '</div>',
              sub: STICK_LEGEND + '<div style="margin-top:6px">拿走 ' + b + ' 根，还剩多少根？</div>',
              say: a + ' 减 ' + b + ' 等于几',
              drill: a + ' − ' + b + ' = ?',
-             why: '个位不够减就向十位借 1 个十：' + a + ' − ' + b + ' = ' + s + '。',
+             why: (borrow ? '个位不够减，向十位借 1 个十。' : '') +
+                  '个位 ' + (borrow ? x+10 : x) + '−' + y + '=' + s%10 +
+                  '。十位 ' + u + (borrow ? '−1' : '') + '−' + v + '=' + Math.floor(s/10) +
+                  '。' + a + ' − ' + b + ' = ' + s + '。',
              whyHtml: '<div style="font-size:22px;line-height:1.8">' + sticks(s) + '</div>' +
-                      '<div style="font-size:13px;margin-top:4px">个位不够减，就把一捆拆开当 10 根。</div>' };
+                      (borrow ? '<div style="font-size:13px;margin-top:4px">把一捆拆开当 10 根。</div>' : '') };
   },
   /* —— 大宝：表内乘法（画成「几行几个」，乘法就不再是死记） —— */
   mul() {
@@ -290,10 +301,10 @@ const GEN = {
        🔴 原来画成一长串，孩子光看数字看不出「几袋」，量词才对上。 */
     const rows = Array.from({ length: Math.ceil(a / b) }, (_, i) =>
       it.e.repeat(Math.min(b, a - i * b)));
-    const full = Array.from({ length: b }, () => it.e.repeat(q)).join('　');
+    const full = rows.slice(0, q).map(row => '<div class="bag-row">' + row + '</div>').join('');
     const left = it.e.repeat(r);
     return { big: '', input: true, padSep: true, answer: String(q) + '……' + String(r),
-             emoji: '<div style="font-size:20px;letter-spacing:3px;line-height:1.5">' + rows.join('<br>') + '</div>' +
+             emoji: '<div class="bag-row">' + rows.join('<br>') + '</div>' +
                     '<div style="font-size:13px;color:#8a8177;margin-top:6px">每 ' + b + ' ' + it.m + '一行，最后一行不够 ' + b + ' ' + it.m + '的就是剩下的</div>',
              sub: a + ' ' + it.m + it.n + '，每 ' + b + ' ' + it.m + '装一袋，能装几袋？还剩几' + it.m + '？<br>' +
                   '<span style="font-size:13px;color:#8a8177">答案写成「几……几」，比如 5……2</span>',
@@ -301,7 +312,7 @@ const GEN = {
              why: '想口诀：' + (b * q) + ' 比 ' + a + ' 小，' + (b * (q + 1)) + ' 又比 ' + a + ' 大了，' +
                   '所以商是 ' + q + '，剩下 ' + a + ' − ' + (b * q) + ' = ' + r + '。答：' + q + '……' + r + '。',
              whyHtml: '<div style="font-size:17px;line-height:1.9">' + full + '</div>' +
-                      '<div style="font-size:17px;line-height:1.9;color:#FF7A59">剩下 ' + left + '（' + r + ' ' + it.m + '）</div>' +
+                      '<div class="bag-left"><span class="bag-row">' + left + '</span><span>剩下 ' + r + ' ' + it.m + '</span></div>' +
                       '<div style="font-size:13px;margin-top:4px">' + b + ' × ' + q + ' = ' + (b * q) + '，还多 ' + r + ' ' + it.m + '，不够再装一袋。</div>' };
   },
   /* —— 大宝：表内除法（画成「平均分到盘子里」） —— */
@@ -337,7 +348,7 @@ const GEN = {
     return { big: '', input: true, answer: String(s),
              emoji: '<div style="font-size:20px;letter-spacing:2px;line-height:1.4">' + dotArray(b, a, it.e) + '</div>' +
                     '<div style="font-size:18px;margin-top:6px">' + op + ' ' + it.e.repeat(Math.min(c,10)) + (c>10?'…':'') + ' （' + c + ' ' + it.m + '）</div>',
-             sub: '一共 ' + p + ' ' + it.m + it.n + '，' + (op==='−'?'吃掉':'又得到') + ' ' + c + ' ' + it.m + '，现在几' + it.m + '？',
+             sub: '一共 ' + p + ' ' + it.m + it.n + '，' + (op==='−'?'拿走':'又得到') + ' ' + c + ' ' + it.m + '，现在几' + it.m + '？',
              say: a + ' 乘 ' + b + (op === '−' ? ' 减 ' : ' 加 ') + c + ' 等于几',
              drill: a + ' × ' + b + ' ' + op + ' ' + c + ' = ?',
              why: '先算乘法 ' + a + '×' + b + '=' + p + '，再' + (op === '−' ? '减' : '加') + c + ' = ' + s + '。' };
@@ -482,12 +493,12 @@ const GEN = {
 
 /* ══════════════ 关卡表 ══════════════ */
 const LEVELS = {
-  er: {                                     // 二宝 · 幼儿园小班（3岁半）
+  er: {                                     // 二宝 · 幼儿园小班
     hanzi: 'qi',
     math: [
       { id:'count',  icon:'🍎', name:'数一数',   desc:'1~10 数一数',        gen:'count',  n:8,  choice:true },
       { id:'more',   icon:'⚖️', name:'比多少',   desc:'哪边多呀',           gen:'more',   n:8,  story:true },
-      { id:'shape',  icon:'🔺', name:'认形状',   desc:'圆形 正方形 三角形', gen:'shape',  n:8 },
+      { id:'shape',  icon:'🔺', name:'认形状',   desc:'圆形、三角形、正方形和长方形', gen:'shape',  n:8 },
       { id:'pattern',icon:'🎨', name:'找规律',   desc:'接下来是什么',       gen:'pattern',n:8 },
       { id:'add5',   icon:'➕', name:'5以内加法',desc:'先数手指头',         gen:'add5',   n:8 },
       { id:'add10',  icon:'🔟', name:'10以内加法',desc:'凑一凑就出来了',    gen:'add10',  n:8 },

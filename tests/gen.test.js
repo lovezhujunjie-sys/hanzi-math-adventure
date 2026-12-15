@@ -46,10 +46,24 @@ const RE_DIV2 = /(\d+)\s*除以\s*(\d+)\s*等于几/;
 
 const ARITH = {
   add100: (q, s) => { const m = s.match(RE_ADD); ok(!!m, 'add100 say 解析失败：' + s);
-    if (m) ok(Number(q.answer) === +m[1] + +m[2], `add100 算错：${m[1]}+${m[2]} 应为 ${+m[1]+ +m[2]}，实为 ${q.answer}`); },
-  sub100: (q, s) => { const m = s.match(RE_SUB); ok(!!m, 'sub100 say 解析失败：' + s);
-    if (m) ok(Number(q.answer) === +m[1] - +m[2], `sub100 算错：${m[1]}-${m[2]} 应为 ${+m[1]-+m[2]}，实为 ${q.answer}`);
-    if (m) ok(+m[1] > +m[2], `sub100 出现负数题：${s}`); },
+    if (!m) return;
+    const a = +m[1], b = +m[2], sum = a+b;
+    ok(+q.answer === sum && sum <= 100, '100 以内加法答案或范围不对：' + q.drill + q.answer);
+    const carry = a%10 + b%10 >= 10;
+    ok(q.why.includes('进 1') === carry &&
+       q.why.includes('十位 ' + Math.floor(a/10) + '+' + Math.floor(b/10) + (carry ? '+1' : '') + '=' + Math.floor(sum/10)),
+       '进位说明不对：' + q.why);
+  },
+  sub100: (q, s) => {
+    const m = s.match(RE_SUB); ok(!!m, 'sub100 say 解析失败：' + s);
+    if (!m) return;
+    const a = +m[1], b = +m[2], diff = a-b;
+    ok(+q.answer === diff && diff > 0 && a <= 100, '100 以内减法答案或范围不对：' + q.drill + q.answer);
+    const borrow = a%10 < b%10;
+    ok(q.why.includes('借 1 个十') === borrow &&
+       q.why.includes('十位 ' + Math.floor(a/10) + (borrow ? '−1' : '') + '−' + Math.floor(b/10) + '=' + Math.floor(diff/10)),
+       '借位说明不对：' + q.why);
+  },
   mul: (q, s) => { const m = s.match(RE_MUL); ok(!!m, 'mul say 解析失败：' + s);
     if (m) ok(Number(q.answer) === +m[1] * +m[2], `mul 算错：${m[1]}×${m[2]} 应为 ${+m[1]*+m[2]}，实为 ${q.answer}`); },
   div: (q, s) => { const m = s.match(RE_DIV2); ok(!!m, 'div say 解析失败：' + s);
@@ -63,6 +77,10 @@ const ARITH = {
     const a = +m[1], b = +m[2], qq = +mm[1], r = +mm[2];
     ok(b * qq + r === a, `rem 算错：${b}×${qq}+${r}=${b*qq+r} ≠ ${a}`);
     ok(r > 0 && r < b, `rem 余数越界：余 ${r}，除数 ${b}`);
+    const packs=[...q.whyHtml.matchAll(/<div class="bag-row">([^<]+)<\/div>/g)].map(x=>Array.from(x[1].replace(/\uFE0F/g,'')).length);
+    const left=q.whyHtml.match(/<span class="bag-row">([^<]+)<\/span>/);
+    ok(packs.length===Math.floor(a/b)&&packs.every(n=>n===b),'讲解每袋个数或袋数不对 '+s);
+    ok(left&&Array.from(left[1].replace(/\uFE0F/g,'')).length===a%b,'讲解剩余数量不对 '+s);
     /* 题面里的被除数（「a 个XX」）也要跟 say 里的一致 */
     const sub = String(q.sub).match(/^(\d+)\s*个/);
     if (sub) ok(+sub[1] === a, `rem 题面被除数 ${sub[1]} 与算式 ${a} 不一致`);
@@ -94,6 +112,14 @@ for (const name of Object.keys(API.GEN).filter(n => n[0] !== '_')) {
     try { q = gen.call(API.GEN); }
     catch (e) { fails.push(`${name} 抛异常：${e.message}`); break; }
     noJunk(name, q);
+    if (name==='sub10'||name==='mix') ok(!q.sub.includes('吃掉'), '非食物不能吃掉 '+q.sub);
+    if (name==='add10'||name==='add5') {
+      const m=q.say.match(RE_ADD);
+      const sum=+m[1]+ +m[2];
+      ok(!q.whyHtml.includes('凑十法') && +q.answer===sum && sum<=(name==='add10'?10:5), q.sub);
+      const cells=q.whyHtml.replace(/\uFE0F/g,'').split('</div>')[0].split('>').slice(1).join('>').split('<br>');
+      ok(cells.length===2&&cells.every(r=>Array.from(r).length===5)&&cells.join('').split('⬜').length===11-sum,'十格图不符 '+q.sub);
+    }
     if (ARITH[name]) ARITH[name](q, String(q.say || ''));
     if (fails.length > bad0 + 3) break;   // 同一个生成器别刷屏
   }
@@ -211,7 +237,24 @@ ok(strayKeys.length === 0, strayKeys.join('；'));
 console.log((strayKeys.length ? '  ❌ ' : '  ✅ ') +
   ` 每个生成器的字段都在渲染器认识的白名单里` + (strayKeys.length ? '：' + strayKeys.join('；') : ''));
 
-/* ── 关卡表引用的生成器必须真实存在（历史坑：改了名字忘了改关卡表） ── */
+/* 由画出来的形状倒推答案，防止长方形套用三角形的讲解。 */
+const shapes = new Set();
+for (let i = 0; i < 200 && shapes.size < 4; i++) {
+  const q = API.GEN.shape();
+  const rect = q.big.match(/<rect [^>]*width="(\d+)" height="(\d+)"/);
+  const shape = rect ? (rect[1] === rect[2] ? '正方形' : '长方形') :
+    /<circle /.test(q.big) ? '圆形' : /<polygon /.test(q.big) ? '三角形' : '';
+  const explain = q.why + (q.whyHtml || '');
+  ok(shape && q.answer === shape, '图形与答案不一致 ' + q.big);
+  if (rect) ok(/四条边/.test(explain) && /四个角/.test(explain) && !/三条边|三个角/.test(explain), explain);
+  else if (shape === '三角形') ok(/三条边/.test(explain) && /三个角/.test(explain), explain);
+  else if (shape === '圆形') ok(/没有角/.test(explain), explain);
+  shapes.add(shape);
+}
+ok(shapes.size === 4, '未抽齐四种形状');
+console.log('按图核对讲解：' + [...shapes].join('、'));
+
+/* 检查关卡表引用的生成器。 */
 console.log('== 关卡表 ↔ 生成器 ==');
 let miss = 0;
 for (const [kid, lv] of Object.entries(API.LEVELS)) {

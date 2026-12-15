@@ -61,7 +61,7 @@ function run() {
   L.push('== 取音（按词定音的最长匹配）==');
   const FIND = [
     ['个数', 1, 'shù', '「数目」义，不是「数一数」的 shǔ'],
-    ['丁丁的个数是麟轩的', 4, 'shù', '长句里也要按词判，认词不认整句'],
+    ['丁丁的个数是小雨的', 4, 'shù', '长句里也要按词判，认词不认整句'],
     ['数一数', 0, 'shǔ', '点着数＝shǔ'],
     ['数到十', 0, 'shǔ', '数数义'],
     ['弹珠', 0, 'dàn', '名词'],
@@ -82,7 +82,7 @@ function run() {
   const probe = document.createElement('div');
   probe.id = 'py-probe';
   probe.style.cssText = 'font-size:34px;line-height:1.6;padding:20px;text-align:center';
-  probe.textContent = '丁丁的个数是麟轩的';
+  probe.textContent = '丁丁的个数是小雨的';
   const APP = document.querySelector('.app');
   APP.insertBefore(probe, APP.firstChild);        // 放最前面，保证在屏幕内
   /* 🔴 追加到 .app 末尾会落到屏幕外（乘法口诀表有 45 格，页面很高），
@@ -134,7 +134,7 @@ function run() {
   const tn = probe.firstChild;                       // 那个文字节点
   ok(tn && tn.nodeType === 3, '探针文字节点就位：' + (tn ? tn.nodeValue : '(没有)'));
   pop.classList.remove('on');
-  const c4 = centerOf(tn, 4);                        // 「丁丁的个数是麟轩的」第4字＝数
+  const c4 = centerOf(tn, 4);                        // 「丁丁的个数是小雨的」第4字＝数
   ok(tn.nodeValue[4] === '数', '第4个字确实是「数」（实际「' + tn.nodeValue[4] + '」）');
   const hitEl = clickAt(c4.x, c4.y);
   ok(hitEl === probe, '坐标真的落在探针上（命中的是 ' + (hitEl ? hitEl.tagName + '#' + hitEl.id : 'None') + '）');

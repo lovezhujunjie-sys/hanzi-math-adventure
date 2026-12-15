@@ -16,12 +16,10 @@ const line = (bad, msg) => console.log((bad ? '  ❌ ' : '  ✅ ') + msg);
 
 /* ── 0. 语料：孩子屏幕上真会出现的中文（定种子，可复现） ── */
 console.log('== 取语料 ==');
-const CORPUS = '/tmp/corpus.json';
-if (!fs.existsSync(CORPUS)) {
-  console.log('  … 第一次跑，先生成语料（node tools/corpus.js）');
-  cp.execSync('node tools/corpus.js > ' + CORPUS, { cwd: ROOT, maxBuffer: 1 << 30 });
-}
-const frags = JSON.parse(fs.readFileSync(CORPUS, 'utf8'));
+// 直接读取本次源码生成的语料，避免误用其他版本遗留在 /tmp 中的快照。
+const frags = JSON.parse(cp.execFileSync(process.execPath, ['tools/corpus.js'], {
+  cwd: ROOT, maxBuffer: 1 << 30, encoding: 'utf8'
+}));
 const segs = new Set();
 for (const fr of frags) {
   for (const s of String(fr).replace(/<[^>]+>/g, ' ').split(/[^一-龥]+/)) if (s) segs.add(s);
@@ -69,10 +67,17 @@ console.log('== 关键读音逐条钉死 ==');
 const CASES = [
   /* [文本, 第几个字, 期望读音, 为什么] */
   ['个数', 0, 'gè', '量词的个，本调'], ['个数', 1, 'shù', '「数目」义＝shù'],
-  ['丁丁的个数是麟轩的', 4, 'shù', '长句里的数也要按词判'],
+  ['丁丁的个数是小雨的', 4, 'shù', '长句里的数也要按词判'],
   ['数一数', 0, 'shǔ', '「点着数」义＝shǔ（pypinyin 会猜成 shù）'],
   ['数一数', 2, 'shǔ', '同上，结尾那个数'],
   ['数到十', 0, 'shǔ', '数数义'],
+  ['长方形', 0, 'cháng', '几何图形'],
+  ['重练答对', 0, 'chóng', '再次练习'],
+  ['认字卡', 2, 'kǎ', '字卡'],
+  ['打卡', 1, 'kǎ', '打卡'],
+  ['关卡', 1, 'qiǎ', '闯关'],
+  ['最长', 1, 'cháng', '时间长度'],
+  ['时长', 1, 'cháng', '学习时长'],
   ['位数', 1, 'shù', '数位义'],
   ['余数', 1, 'shù', '数学术语'],
   ['弹珠', 0, 'dàn', '名词＝dàn'],
@@ -157,7 +162,7 @@ ok(clash.length === 0, `长键盖住短键却不同音：${clash.slice(0, 4).joi
 console.log('== 残留复核快照 ==');
 const REVIEW = path.join(ROOT, 'tools', 'pinyin_reviewed.txt');
 const frozen = fs.readFileSync(REVIEW, 'utf8').split('\n').filter(Boolean);
-line(frozen.length === 0, `复核快照 ${frozen.length} 条（这 24 处是「默认读音在该词里也对」的人工结论）`);
+line(frozen.length === 0, `复核快照 ${frozen.length} 条（已复核默认读音）`);
 ok(frozen.length > 0, '复核快照是空的——闸门等于没有');
 
 console.log('\n共 ' + checks.toLocaleString() + ' 项断言，' + fails.length + ' 处问题');

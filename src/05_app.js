@@ -8,8 +8,8 @@
   /* ─────────── 常量 ─────────── */
   const LS = 'hm_state_v1';
   const KIDS = {
-    da: { id: 'da', name: '曾麟轩', av: '🧒', tag: '小学二年级', lv: 'da' },
-    er: { id: 'er', name: '曾强',   av: '👶', tag: '幼儿园小班 · 3岁半', lv: 'er' }
+    da: { id: 'da', name: '大宝', av: '🧒', tag: '小学二年级', lv: 'da' },
+    er: { id: 'er', name: '二宝',   av: '👶', tag: '幼儿园小班', lv: 'er' }
   };
   const STUDY_SCREENS = ['screen-learn', 'screen-quiz', 'screen-timed', 'screen-mul', 'screen-trace'];
 
@@ -34,7 +34,7 @@
   /* 游戏时间的家长档位（可在家长设置里改，存进 S.gameCfg）
      🔴 2026-09-20 老曾拍板：**不再「学习赚时间」，进去就能玩**。
         起因是他报「游戏乐园不能玩」——查下来二宝账户的余额永远是 0:00，
-        因为门槛是「学满 15 分钟才奖励 10 分钟」，而二宝 3 岁半根本坐不住 15 分钟。
+        因为门槛是「学满 15 分钟才奖励 10 分钟」，而小班孩子很难坐够 15 分钟。
         而且打地鼠本身就在数数/认字/口算，把它锁起来逻辑不通。
         防沉迷改由「每日上限」这一道硬顶负责（原来那套 mode/tier/reward 已删）。 */
 	  const DEFAULT_GAME_CFG = {
@@ -42,25 +42,65 @@
 	    sessionMin: 10,      // 单次进入最长玩多少分钟
 	    unlockMin: 21,       // ① 每天有效学习满 21 分钟 → 游戏乐园开门（老曾 2026-09-20 拍板）
 	    unlockLvDa: 2,       // ② 或者今天闯过 2 关（大宝）
-	    unlockLvEr: 1        //    或者今天闯过 1 关（二宝：他 3 岁半，坐不住 21 分钟）
+	    unlockLvEr: 1        //    或者今天闯过 1 关（小班孩子也可以通过闯关解锁）
 	  };
   function blankState() {
     return { cur: null, goal: 20, rate: 1, gameCfg: Object.assign({}, DEFAULT_GAME_CFG), opts: {}, profiles: { da: blankProfile(), er: blankProfile() } };
   }
   let S = blankState();
+  let readOnly = false, lastSaved = null;
+  function staleProgress() {
+    readOnly = true;
+    saveWarning('另一个页面更新了进度。这里已暂停保存，请刷新后再练习。');
+  }
+  window.addEventListener('storage', e => {
+    if ((e.key === LS || e.key === null) && !readOnly && curScreen !== 'screen-kid') {
+      try { if (localStorage.getItem(LS) !== lastSaved) staleProgress(); } catch (_) {}
+    }
+  });
+  function saveWarning(msg) {
+    const box = document.getElementById('save-warning');
+    box.textContent = msg;
+    box.classList.toggle('hide', !msg);
+  }
   function load() {
     try {
-      const raw = JSON.parse(localStorage.getItem(LS) || 'null');
-      if (raw && raw.profiles) {
-        S = Object.assign(blankState(), raw);
-        S.gameCfg = Object.assign({}, DEFAULT_GAME_CFG, raw.gameCfg || {});
-        ['da', 'er'].forEach(k => {
-          S.profiles[k] = Object.assign(blankProfile(), S.profiles[k] || {});
-        });
+      const text = localStorage.getItem(LS);
+      if (text === null) { S = blankState(); lastSaved = null; return; }
+      const raw = JSON.parse(text);
+      const isObject = x => x && typeof x === 'object' && !Array.isArray(x);
+      if (!isObject(raw) || !isObject(raw.profiles)) throw Error('无法读取档案');
+      const next = Object.assign(blankState(), raw, {
+        profiles: {}, gameCfg: Object.assign({}, DEFAULT_GAME_CFG, raw.gameCfg || {})
+      });
+      if (next.cur !== 'da' && next.cur !== 'er') next.cur = null;
+      for (const id of ['da', 'er']) {
+        const stored = raw.profiles[id];
+        if (stored !== undefined && !isObject(stored)) throw Error('无法读取档案');
+        const profile = Object.assign(blankProfile(), stored);
+        if (!Array.isArray(profile.wrong) || !profile.wrong.every(isObject) ||
+            !['days','levelStars','stats','mulDone','traced','hanziSeen'].every(k => isObject(profile[k]))) {
+          throw Error('档案格式异常');
+        }
+        next.profiles[id] = profile;
       }
-    } catch (e) { /* 存档坏了就从零开始，不能白屏 */ }
+      S = next; lastSaved = text;
+    } catch (e) {
+      readOnly = true;
+      saveWarning('暂时读不到进度，已保留原存档。本次练习不会保存，请让家长检查浏览器存储。');
+    }
   }
-  function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+  function save() {
+    if (readOnly) return;
+    try {
+      if (localStorage.getItem(LS) !== lastSaved) { staleProgress(); return; }
+      const text = JSON.stringify(S);
+      if (text !== lastSaved) { localStorage.setItem(LS, text); lastSaved = text; }
+      if (!document.getElementById('save-warning').classList.contains('hide')) saveWarning('');
+    } catch (e) {
+      saveWarning('进度还没存好。请让家长检查浏览器的存储空间，先别关闭页面。');
+    }
+  }
   const ME = () => S.profiles[S.cur] || blankProfile();
   const KID = () => KIDS[S.cur] || KIDS.da;
 
@@ -287,6 +327,10 @@
   let BOOT_AT = Date.now();
   window.addEventListener('load', () => { BOOT_AT = Date.now(); });
   function showScreen(id) {
+    // 离开时撤销这一轮的自动翻题和连读，尤其不能替新切换的孩子答题或发星。
+    if (curScreen === 'screen-quiz' && id !== curScreen && Q) clearTimeout(Q.advance);
+    if (curScreen === 'screen-mul' && id !== curScreen) stopReciting();
+    if (curScreen === 'screen-timed' && id !== curScreen && T) clearInterval(T.timer);
     document.querySelectorAll('.screen').forEach(el => el.classList.toggle('on', el.id === id));
     curScreen = id;
     window.scrollTo(0, 0);
@@ -333,14 +377,21 @@
     box.innerHTML = '';
     Object.values(KIDS).forEach(k => {
       const p = S.profiles[k.id];
-      const st = Object.values(p.levelStars).reduce((a, b) => a + b, 0);
-      const el = document.createElement('div');
+      const st = p.stars;
+      const el = document.createElement('button');
       el.className = 'kid-card ' + k.id;
       el.innerHTML = '<div class="kid-avatar">' + k.av + '</div>' +
         '<div class="kid-name">' + k.name + '</div>' +
         '<div class="kid-tag">' + k.tag + '</div>' +
         '<div class="kid-tag" style="margin-top:8px;color:var(--brand);font-weight:700">⭐ ' + st + '</div>';
-      el.onclick = () => { S.cur = k.id; save(); sfx.tap(); goHome(); };
+      el.onclick = () => {
+        // 另一页可能刚写入了另一个孩子的练习，选人前先读最新档案。
+        if (!readOnly) {
+          try { if (localStorage.getItem(LS) !== lastSaved) load(); }
+          catch (_) { staleProgress(); }
+        }
+        S.cur = k.id; save(); sfx.tap(); goHome();
+      };
       box.appendChild(el);
     });
   }
@@ -357,7 +408,7 @@
       { goto: 'hanzi',  ico: '🔤', tt: '认汉字', ds: '二年级字库 · 拼音组词' },
       { goto: 'trace',  ico: '✍️', tt: '写一写', ds: '手指描红练笔画' },
       { goto: 'games',  ico: '🎮', tt: '游戏乐园', ds: '五款小游戏 · 边玩边学', color: 'pink' },
-      { goto: 'stars',  ico: '🏆', tt: '星星奖章', ds: '看攒了多少颗' }
+      { goto: 'stars',  ico: '🏆', tt: '星星奖章', ds: '错题本 · 学习报告' }
     ],
     er: [
       { goto: 'hanzi',  wide: true, ico: '🔤', tt: '认字卡',
@@ -366,19 +417,46 @@
       { goto: 'mul',    ico: '🔢', tt: '数到十', ds: '一、二、三…十' },
       { goto: 'trace',  ico: '✍️', tt: '描一描', ds: '用手指写大字' },
       { goto: 'games',  ico: '🎮', tt: '游戏乐园', ds: '五款小游戏 · 边玩边学', color: 'pink' },
-      { goto: 'stars',  ico: '🏆', tt: '我的星星', ds: '看看攒了几颗' }
+      { goto: 'stars',  ico: '🏆', tt: '我的星星', ds: '错题本 · 学习报告' }
     ]
   };
+  // 每个孩子自己的下一步。先复习没答对的，再根据今天已过的关卡推荐数学和认字。
+  function renderMission(p) {
+    const task = document.getElementById('home-task');
+    const offer = (icon, hint, name, fn) => {
+      document.getElementById('task-icon').textContent = icon;
+      document.getElementById('task-kicker').textContent = hint;
+      document.getElementById('task-title').textContent = name;
+      task.onclick = () => { sfx.tap(); fn(); };
+    };
+    const pending = reviewable(p.wrong).filter(w => !w.reviewed);
+    if (pending.length) {
+      const batch = pending.slice(0, 5);
+      return offer('🎯', '还有 ' + pending.length + ' 道待复习', '再练 ' + batch.length + ' 道同类题',
+        () => startReview(batch, goHome));
+    }
+    const done = gateState().keys, levels = LEVELS[S.cur].math;
+    const mathDone = levels.some(m => done[m.id]);
+    const readDone = Object.keys(done).some(k => k.startsWith('hanzi_quiz#'));
+    if (mathDone && !readDone) {
+      return offer('📚', '换换脑筋 · 10 题', '认字闯关', () => startHanziQuiz(hanziPool(), null, goHome));
+    }
+    const level = levels.filter(m => !done[m.id]).sort((a, b) =>
+      (p.levelStars[a.id] || 0) - (p.levelStars[b.id] || 0))[0] || levels[0];
+    offer(level.icon, '今天练一练 · ' + level.n + ' 题', level.name, () => startMath(level, goHome));
+  }
+  const studyTime = sec => sec < 60 && sec > 0 ? sec + ' 秒' : Math.floor(sec / 60) + ' 分钟';
   function goHome() {
     if (!S.cur) { showScreen('screen-kid'); return; }
     const k = KID(), p = ME();
     document.getElementById('home-av').textContent = k.av;
     document.getElementById('home-name').textContent = k.name;
-    const mins = Math.round(todaySec() / 60);
-    document.getElementById('home-sub').textContent = mins > 0
-      ? '今天已经学了 ' + mins + ' 分钟，真棒！'
-      : '今天还没开始哦，挑一个玩吧';
-    document.getElementById('st-min').innerHTML = mins + '<span class="u">分</span>';
+    const sec = todaySec();
+    document.getElementById('home-sub').textContent = sec >= S.goal * 60
+      ? '今日目标达成啦！' : '今日目标 ' + S.goal + ' 分钟';
+    const short = sec > 0 && sec < 60;
+    document.getElementById('st-min').innerHTML = (short ? sec : Math.floor(sec / 60)) +
+      '<span class="u">' + (short ? '秒' : '分') + '</span>';
     document.getElementById('st-star').textContent = p.stars;
     document.getElementById('st-streak').innerHTML = streak() + '<span class="u">天</span>';
 
@@ -388,7 +466,7 @@
     (HOME_MODS[S.cur] || []).forEach(m => {
       const isGames = m.goto === 'games';
       const locked = isGames && !gi.open;
-      const el = document.createElement('div');
+      const el = document.createElement('button');
       el.className = 'mod' + (m.wide ? ' wide' : '') + (locked ? ' gate-locked' : '') + (isGames && gi.open ? ' gate-open' : '');
       const ds = isGames ? (locked ? gateLockLine(gi) : (gi.unlocked || gi.byLv || gi.byTime ? '🎉 今天已经开门了 · 五款小游戏' : m.ds)) : m.ds;
       el.innerHTML = '<div class="ico">' + (locked ? '🔒' : m.ico) + '</div>' +
@@ -401,11 +479,11 @@
       grid.appendChild(el);
     });
 
+    renderMission(p);
     const td = document.getElementById('home-today');
-    const rows = Object.keys(p.days).sort().slice(-7).reverse()
-      .filter(d => p.days[d] > 0)
-      .map(d => '<div class="list-row"><span class="k">' + d + '</span><span class="v">' +
-        Math.max(1, Math.round(p.days[d] / 60)) + ' 分钟</span></div>');
+    const rows = Object.keys(p.days).filter(d => p.days[d] > 0).sort().slice(-7).reverse()
+      .map(d => '<div class="list-row"><span class="k">' + esc(d) + '</span><span class="v">' +
+        studyTime(p.days[d]) + '</span></div>');
     td.innerHTML = rows.length ? rows.join('') : '<div class="empty-tip">还没开始，随便挑一个玩吧 👆</div>';
     showScreen('screen-home');
   }
@@ -488,6 +566,8 @@
     }
     return out;
   }
+  const allHanziGroups = () => S.cur === 'da'
+    ? HANZI_G2.books.flatMap(b => hanziGroups(b.id)) : hanziGroups();
   const countHanzi = list => list.reduce((a, g) => a + g.words.length, 0);
   const hanziPool = () => (S.cur === 'er')
     ? Object.values(HANZI_QI).reduce((a, x) => a.concat(x.words), [])
@@ -611,6 +691,7 @@
   let Q = null;
   function startQuiz(cfg) {
     // cfg: {title, n, make, key, backFn} 或 {title, list, key, backFn}（题目已经生成好）
+    if (Q) clearTimeout(Q.advance);
     Q = { cfg, i: 0, right: 0, wrongs: [], combo: 0, list: [] };
     if (cfg.list) Q.list = cfg.list.slice();
     else for (let i = 0; i < cfg.n; i++) Q.list.push(cfg.make());
@@ -622,7 +703,10 @@
   }
   function renderQ() {
     if (!Q) return;
+    window.scrollTo(0, 0);
     if (Q.i >= Q.list.length) return showResult();
+    document.getElementById('numpad').classList.remove('hide');
+    document.getElementById('answer-ok').classList.remove('hide');
     const q = Q.list[Q.i];
     document.getElementById('quiz-count').textContent = (Q.i + 1) + '/' + Q.list.length;
     document.getElementById('quiz-bar').style.width = (Q.i / Q.list.length * 100) + '%';
@@ -636,6 +720,7 @@
     document.getElementById('q-feedback').classList.add('hide');
     document.getElementById('q-feedback').innerHTML = '';
     document.getElementById('q-next').classList.add('hide');
+    document.getElementById('q-next').onclick = null;
 
     const chBox = document.getElementById('q-choices');
     const ansBox = document.getElementById('q-answer-area');
@@ -685,7 +770,8 @@
       if (k === '……') b.style.fontSize = '30px';   // 省略号本身小，不放大根本看不清
       b.onclick = () => {
         sfx.tap();
-        if (k === '⌫') Q.typed = Q.typed.slice(0, -1);
+        if (Q.locked) return;
+        if (k === '⌫') Q.typed = Q.typed.slice(0, Q.typed.endsWith('……') ? -2 : -1);
         else if (k === '✓') return answer(Q.typed);
         else if (k === '……') { if (Q.typed.indexOf('……') < 0) Q.typed += '……'; }
         else if (Q.typed.length < 6) Q.typed += k;
@@ -695,11 +781,21 @@
     });
   }
   function answer(val, btn) {
-    if (!Q || Q.locked) return;
+    if (!Q || Q.locked || curScreen !== 'screen-quiz' || Q.i >= Q.list.length) return;
     const q = Q.list[Q.i];
     if (q.input && !val) { toast('先写上答案哦'); return; }
     Q.locked = true;
+    if (q.input) {
+      document.getElementById('numpad').classList.add('hide');
+      document.getElementById('answer-ok').classList.add('hide');
+    }
     const ok = String(val) === String(q.answer);
+    const round = Q;
+    const advance = () => {
+      if (Q !== round || curScreen !== 'screen-quiz' || Q.list[Q.i] !== q) return;
+      Q.locked = false; Q.i++; renderQ();
+    };
+    if (q._review) q._review.reviewed = ok;
     const fb = document.getElementById('q-feedback');
     if (ok) {
       Q.right++; Q.combo++;
@@ -709,7 +805,7 @@
       fb.innerHTML = '✅ 答对啦！' + (q.why ? '<span class="why">' + q.why + '</span>' : '') + (q.whyHtml || '');
       fb.classList.remove('hide');
       record(q, true);
-      setTimeout(() => { Q.locked = false; Q.i++; renderQ(); }, q.whyHtml ? 1900 : 1000);
+      Q.advance = setTimeout(advance, q.whyHtml ? 1900 : 1000);
     } else {
       Q.combo = 0;
       sfx.no();
@@ -724,11 +820,19 @@
         revealHtml(q);
       fb.classList.remove('hide');
       bindReveal(fb);
+      const entry = q._review || addWrong(q, val);
+      Q.wrongs.push({ entry, q: wrongLabel(q), you: String(val), a: String(q.answer), why: q.why });
       record(q, false);
-      addWrong(q, val);
       const nx = document.getElementById('q-next');
       nx.classList.remove('hide');
-      nx.onclick = () => { sfx.tap(); Q.locked = false; Q.i++; renderQ(); };
+      nx.textContent = Q.i === Q.list.length - 1 ? '看成绩 →' : '下一题 →';
+      nx.onclick = () => { sfx.tap(); advance(); };
+    }
+    // 小屏上收起键盘后保证讲解和下一步看得见。下一题再回到题面。
+    const bottom = ok ? fb : document.getElementById('q-next');
+    if (bottom.getBoundingClientRect().bottom > window.innerHeight) {
+      bottom.scrollIntoView({ block: 'nearest' });
+      if (fb.getBoundingClientRect().top < 0) fb.scrollIntoView({ block: 'start' });
     }
   }
   /* 答错之后把这道题的每个选项念什么摊出来（点一下就念）。
@@ -762,7 +866,7 @@
     return s.right + ' / ' + s.total + ' 对 · ' + Math.round(s.right / s.total * 100) + '%';
   }
   /* 记一道错题。
-     `src` 是「怎么把这题再出一道」的凭据，错题本靠它才能练（见 rebuildWrong）：
+     `src` 是「怎么把这题再出一道」的凭据，错题本靠它才能练（见 startReview）：
        · 汉字题：{k:'hanzi', z:'隔'} —— 能精确到那一个字，重出的是同一个字的新题
        · 数学题：{k:'math', id:'add100'} —— 数学题现场生成、不存题库，
                  所以重出的是**同一关的另一道题**，不是原题。界面上必须这么写。
@@ -772,7 +876,7 @@
     p.wrong.unshift({ q: wrongLabel(q), you: String(val), a: String(q.answer), why: q.why || '',
                       src: q._src || null, t: Date.now() });
     if (p.wrong.length > 60) p.wrong.length = 60;
-    save();
+    return p.wrong[0];
   }
   /* 错题本上那行标题。
      🔴 以前只取 story/sub，而这两样常常**不带题目内容**：
@@ -781,39 +885,57 @@
         所以题面（大字 / 拼音 / 算式）要一起带上。 */
   function wrongLabel(q) {
     const strip = s => String(s == null ? '' : s).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (q.drill) return strip(q.drill);
     const stem = strip(q.big);
+    if (q._src && ['count', 'more'].includes(q._src.id)) return strip(q.emoji) + ' · ' + strip(q.sub);
     const body = strip(q.story || q.sub);
     if (!stem) return body.slice(0, 40);
     if (!body) return stem.slice(0, 40);
     return (stem + ' · ' + body).slice(0, 40);
   }
-  /* 按错题本里的凭据重出一批题。出不了的条目跳过（宁可少几道，也不糊一道假的）。 */
-  function rebuildWrong(items) {
-    const out = [];
-    items.forEach(w => {
-      const s = w && w.src;
-      if (!s) return;
-      try {
-        if (s.k === 'hanzi') {
-          const pool = hanziPool(), word = pool.find(x => x.z === s.z);
-          if (!word) return;
-          const q = hanziQFactory(pool, 'wrong_redo').one(word);
-          q._key = 'hanzi_quiz'; q._src = s;          // 成绩照旧记到认字闯关头上
-          out.push(q);
-        } else if (s.k === 'math') {
-          const m = (LEVELS[S.cur].math || []).find(x => x.id === s.id);
-          if (!m) return;
-          const q = GEN[m.gen]();
-          q._key = m.id; q._src = s;
-          out.push(q);
-        } else if (s.k === 'mul') {
-          const q = GEN.mj();
-          q._key = 'mul_quiz'; q._src = s;
-          out.push(q);
-        }
-      } catch (e) { /* 单个出不来不影响其余 */ }
+  // 只查来源，不在首页或报告里为几十条历史记录随机出题。
+  function reviewable(items) {
+    let letters;
+    return items.filter(w => {
+      const s = w.src;
+      if (!s) return false;
+      if (s.k === 'math') return LEVELS[S.cur].math.some(m => m.id === s.id);
+      if (s.k === 'hanzi') {
+        if (!letters) letters = new Set(hanziPool().map(x => x.z));
+        return letters.has(s.z);
+      }
+      if (s.k === 'num') return S.cur === 'er' && Number.isInteger(s.n) && s.n >= 1 && s.n <= 10;
+      return s.k === 'mul' && S.cur === 'da';
     });
-    return out;
+  }
+  function startReview(items, backFn) {
+    const list = reviewable(items).map(w => {
+      const s = w.src;
+      let q;
+      if (s.k === 'hanzi') {
+        const pool = hanziPool();
+        // 分组题保留原字表及其读音，老存档缺分组时仍进综合认字账。
+        const group = s.group && allHanziGroups().find(g => g.key === s.group && g.words.some(x => x.z === s.z));
+        const word = (group ? group.words : pool).find(x => x.z === s.z);
+        q = hanziQFactory(pool, group ? group.key : 'hanzi_quiz').one(word);
+      } else if (s.k === 'math') {
+        const m = LEVELS[S.cur].math.find(x => x.id === s.id);
+        q = GEN[m.gen]();
+        q._key = m.id;
+      } else if (s.k === 'num') q = makeNumQuestion(s.n);
+      else { q = GEN.mj(); q._key = 'mul_quiz'; }
+      q._src = s;
+      q._review = w; // 指向原记录，重复答错不复制，答对标记后保留历史
+      return q;
+    });
+    if (!list.length) return toast('这些题暂时出不了');
+    startQuiz({ title: '🎯 再练错题', key: 'wrong_redo', list, backFn });
+  }
+  function correctionHtml(w) {
+    return '<div class="item"><b>' + esc(w.q) + '</b><br>' +
+      '<span class="mistake">你的答案 ' + esc(w.you) + '</span>' +
+      '<span class="correction">正确 ' + esc(w.a) + '</span>' +
+      (w.why ? '<div class="review-note">' + esc(w.why) + '</div>' : '') + '</div>';
   }
   function showResult() {
     const cfg = Q.cfg, n = Q.list.length, right = Q.right;
@@ -853,22 +975,25 @@
       (cfg.key ? '<br><span style="font-size:13px;color:var(--ink3)">' +
         (best > 0 ? '这一关历史最好：' + '⭐'.repeat(best) : '这一关还没拿到星星，再来一次就有了') +
         '</span>' : '');
-    const wl = document.getElementById('rs-wrong');
-    if (Q.wrongs.length) {
-      wl.classList.remove('hide');
-      document.getElementById('rs-wrong-items').innerHTML = Q.wrongs.map(w =>
-        '<div class="item"><b>' + w.label + '</b> → 正确：<b style="color:var(--green)">' + w.answer + '</b></div>').join('');
-    } else wl.classList.add('hide');
+    const batch = reviewable(Q.wrongs.map(w => w.entry));
+    const review = document.getElementById('rs-review');
+    review.classList.toggle('hide', !batch.length);
+    document.getElementById('rs-note').classList.toggle('hide', !batch.length);
+    document.getElementById('rs-note').textContent = '汉字和数字练原字，数学和口诀换同类题';
+    review.textContent = '🎯 再练这 ' + batch.length + ' 道';
+    review.onclick = () => { sfx.tap(); startReview(batch, cfg.backFn); };
+    document.getElementById('rs-wrong').classList.toggle('hide', !Q.wrongs.length);
+    document.getElementById('rs-wrong-items').innerHTML = Q.wrongs.map(correctionHtml).join('');
     if (stars >= 2) { sfx.win(); confetti(30); } else if (stars >= 1) { sfx.ok(); confetti(10); }
   }
 
   /* ═══════════ 数学关卡 ═══════════ */
-  function startMath(m) {
+  function startMath(m, backFn) {
     startQuiz({
       title: m.icon + ' ' + m.name,
       n: m.n,
       key: m.id,
-      backFn: () => openMathMap(),
+      backFn: backFn || openMathMap,
       /* _key＝成绩记到哪关；_src＝错题本要能按同一关重出题（数学不存题库，重出的是同类题） */
       make: () => { const q = GEN[m.gen](); q._key = m.id; q._src = { k: 'math', id: m.id }; return q; }
     });
@@ -913,7 +1038,10 @@
     document.getElementById('timed-bar').style.width = '100%';
   }
   function nextTimed() {
-    T.q = GEN[pick(T.mode.gens)]();
+    const gen = pick(T.mode.gens);
+    T.q = GEN[gen]();
+    const level = LEVELS[S.cur].math.find(m => m.gen === gen);
+    if (level) T.q._src = { k: 'math', id: level.id };
     T.typed = '';
     /* 🔴 限时口算是 60 秒速度赛，题面就该是一道**光溜溜的算式**，所以优先用生成器给的
        drill（'37 + 46 = ?'）。原来这里只认 sub/big，而 100 以内加减的 sub 是
@@ -944,10 +1072,14 @@
     }
   }
   function checkTimed() {
-    if (!T || T.done) return;
+    if (!T || T.done || !T.typed) return;
     const ok = String(T.typed) === String(T.q.answer);
     if (ok) { T.right++; sfx.ok(); beep(1200, 0.08, 'sine', 0.1); }
-    else { T.wrong++; sfx.no(); T.wrongs.push({ label: (T.q.sub || T.q.big || '').replace(/<[^>]+>/g, ' ').slice(0, 30), answer: T.q.answer }); }
+    else {
+      T.wrong++; sfx.no();
+      T.wrongs.push(addWrong(T.q, T.typed));
+      save();
+    }
     document.getElementById('timed-right').textContent = T.right;
     document.getElementById('timed-wrong').textContent = T.wrong;
     nextTimed();
@@ -970,16 +1102,22 @@
     const wl = document.getElementById('timed-wrong-list');
     if (T.wrongs.length) {
       wl.classList.remove('hide');
-      document.getElementById('timed-wrong-items').innerHTML = T.wrongs.slice(0, 12).map(w =>
-        '<div class="item">' + w.label + ' → <b style="color:var(--green)">' + w.answer + '</b></div>').join('');
+      document.getElementById('timed-wrong-items').innerHTML = T.wrongs.slice(0, 12).map(correctionHtml).join('');
     } else wl.classList.add('hide');
     if (stars >= 2) { sfx.win(); confetti(30); } else { sfx.ok(); confetti(8); }
     document.getElementById('timed-left').textContent = '0';
   }
 
   /* ═══════════ 乘法口诀 ═══════════ */
-  let MUL = { reciting: false, i: 0 };
+  const MUL = { reciting: false, timer: null };
+  function stopReciting() {
+    clearTimeout(MUL.timer);
+    MUL.reciting = false;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+  }
   function openMul() {
+    document.getElementById('mul-quiz').textContent = S.cur === 'er' ? '⚡ 认数字' : '⚡ 抽背闯关';
+    document.getElementById('mul-recite').textContent = S.cur === 'er' ? '🎤 数到十' : '🎤 从头背一遍';
     const box = document.getElementById('mul-table');
     box.innerHTML = '';
     if (S.cur === 'er') {
@@ -1024,7 +1162,7 @@
     showScreen('screen-mul');
   }
   function reciteMul() {
-    if (MUL.reciting) { speechSynthesis.cancel(); MUL.reciting = false; toast('停下来了'); return; }
+    if (MUL.reciting) { stopReciting(); toast('停下来了'); return; }
     MUL.reciting = true;
     let i = 0;
     const step = () => {
@@ -1035,34 +1173,34 @@
       const cells = document.querySelectorAll('#mul-table .mul-cell');
       cells.forEach((c, ci) => c.style.outline = ci === i ? '3px solid var(--brand)' : '');
       i++;
-      setTimeout(step, 2100);
+      MUL.timer = setTimeout(step, 2100);
     };
     step();
   }
   function reciteCount() {
     const CN = ['一','二','三','四','五','六','七','八','九','十'];
-    if (MUL.reciting) { speechSynthesis.cancel(); MUL.reciting = false; return; }
+    if (MUL.reciting) { stopReciting(); return; }
     MUL.reciting = true;
     let i = 0;
     const step = () => {
       if (!MUL.reciting || i >= 10) { MUL.reciting = false; return; }
       document.getElementById('mul-show').innerHTML = '<span class="hl">' + CN[i] + '</span>　' + (i + 1);
       speak(CN[i]); speak(String(i + 1));
-      i++; setTimeout(step, 2000);
+      i++; MUL.timer = setTimeout(step, 2000);
     };
     step();
   }
+  function makeNumQuestion(n) {
+    const numeral = '一二三四五六七八九十'[n-1];
+    return { big: '<span style="font-size:40px">' + numeral + '</span>', sub: '这个字是几？',
+             ...options4(n, [n+1, n-1, n+2], 1, 10), choiceClass: 'txt',
+             say: '这个字是几', why: numeral + ' 就是 ' + n,
+             _key: 'num10', _src: { k: 'num', n } };
+  }
   function startNumQuiz() {
-    const CN = ['一','二','三','四','五','六','七','八','九','十'];
     startQuiz({
-      title: '⚡ 认数字', n: 8, key: 'num10', backFn: () => goHome(),
-      make: () => {
-        const n = ri(1, 10), e = pick(WORD_ITEMS).e;
-        const o = options4(n, [n+1, n-1, n+2], 1, 12);
-        return { big: '<span style="font-size:40px">' + CN[n-1] + '</span>', sub: '这个字是几？',
-                 choices: o.choices.map(c => String(c)), answer: o.answer, choiceClass: 'txt',
-                 say: '这个字是几', why: CN[n-1] + ' 就是 ' + n };
-      }
+      title: '⚡ 认数字', n: 8, key: 'num10', backFn: goHome,
+      make: () => makeNumQuestion(ri(1, 10))
     });
   }
 
@@ -1158,6 +1296,7 @@
     const tagged = (w, q) => {
       q._key = k;
       q._src = { k: 'hanzi', z: w.z };
+      if (k !== 'hanzi_quiz') q._src.group = k;
       return q;
     };
     const f = () => { const w = pick(all); return tagged(w, one(w)); };
@@ -1166,11 +1305,11 @@
   }
   /* all＝出题的字池；key＝这批成绩记到哪本账上（认字卡从某一组进来就记那一组，
      这样学习报告里能看出「哪个单元老错」）。 */
-  function startHanziQuiz(all, key) {
+  function startHanziQuiz(all, key, backFn) {
     startQuiz({
       title: '⚡ 认字闯关', n: 10, key: key || 'hanzi_quiz',
       gateRound: true,                 // 每轮 10 个随机字：算"今天闯过一关"，不是同一关重刷
-      backFn: () => openHanziMap(),
+      backFn: backFn || openHanziMap,
       make: hanziQFactory(all, key)
     });
   }
@@ -1215,7 +1354,7 @@
     if (now - (TRACE.lastStamp || 0) > 1200) { // 章：1.2 秒内只盖一次
       TRACE.lastStamp = now;
       const st = document.getElementById('trace-stamp');
-      st.textContent = got ? '⭐ 得 ' + got + ' 颗星！' : '✅ 写完啦';
+      st.textContent = got ? '⭐ 得到 ' + got + ' 颗星！' : '✅ 写完啦';
       st.classList.remove('hide');
       clearTimeout(markTraced._t);
       markTraced._t = setTimeout(() => st.classList.add('hide'), 1400);
@@ -1446,7 +1585,9 @@
   function openStars() {
     const p = ME();
     document.getElementById('achv-star').textContent = p.stars;
-    document.getElementById('achv-sub').textContent = p.stars >= 150 ? '星星王！' : '再攒 ' + Math.max(0, 20 - p.stars) + ' 颗就能换第一个大奖章';
+    const nextMedal = [20, 60, 150].find(n => n > p.stars);
+    document.getElementById('achv-sub').textContent = nextMedal
+      ? '再攒 ' + (nextMedal - p.stars) + ' 颗，就能拿到 ' + nextMedal + ' 星奖章' : '星星王！';
     const ag = document.getElementById('achv-grid');
     ag.innerHTML = '';
     ACHIEVEMENTS.forEach(a => {
@@ -1458,12 +1599,12 @@
     });
 
     // 学习报告
-    const totalMin = Object.values(p.days).reduce((a, b) => a + b, 0) / 60;
-    const days = Object.keys(p.days).length;
+    const totalSec = Object.values(p.days).reduce((a, b) => a + b, 0);
+    const days = Object.values(p.days).filter(s => s > 0).length;
     const lv = LEVELS[S.cur];
     const rows = [];
-    rows.push(['今天学了', Math.round(todaySec() / 60) + ' 分钟']);
-    rows.push(['一共学了', Math.round(totalMin) + ' 分钟 · ' + days + ' 天']);
+    rows.push(['今天学了', studyTime(todaySec())]);
+    rows.push(['一共学了', studyTime(totalSec) + ' · ' + days + ' 天']);
     rows.push(['连续打卡', streak() + ' 天']);
     rows.push(['闯关次数', p.totalPlays + ' 次']);
     rows.push(['认过的字', p.hanziLearned + ' 个']);
@@ -1471,16 +1612,21 @@
     if (S.cur === 'da') rows.push(['背熟口诀', p.mulPassed + ' / 45 句']);
     /* 认字闯关以前**完全没进报告**：汉字题的 _key 没设，全落进 stats.misc，
        而报告只遍历数学关卡——孩子练了半屏汉字，家长这边一个数都看不见。 */
-    rows.push(['认字闯关', statLine(p.stats.hanzi_quiz, '还没练过')]);
+    const hzGroups = allHanziGroups();
+    const hzTotal = ['hanzi_quiz', ...hzGroups.map(g => g.key)].reduce((sum, k) => {
+      const stats = p.stats[k];
+      if (stats) { sum.right += stats.right; sum.total += stats.total; }
+      return sum;
+    }, { right: 0, total: 0 });
+    rows.push(['认字闯关', statLine(hzTotal, '还没练过')]);
+    if (S.cur === 'er') rows.push(['认数字', statLine(p.stats.num10, '还没练过')]);
+    else rows.push(['口诀抽背', statLine(p.stats.mul_quiz, '还没练过')]);
     const scored = lv.math.map(m => ({ m, s: p.stats[m.id] })).filter(x => x.s && x.s.total >= 3);
     const weak = scored.map(x => ({ n: x.m.name, r: x.s.right / x.s.total })).sort((a, b) => a.r - b.r);
     /* 汉字分组的正确率跟数学关卡并排（只列练过 3 题以上的组）。
        大宝每个单元名在上下册里重名（都是「第一单元」），所以前面要挂册名。 */
-    const hzGroups = S.cur === 'da'
-      ? HANZI_G2.books.reduce((acc, b) => acc.concat(hanziGroups(b.id)), [])
-      : hanziGroups();
     const hzWeak = hzGroups
-      .map(g => ({ n: (g.kind === 'theme' ? '' : g.book + ' ') + g.name, s: p.stats[g.key] }))
+      .map(g => ({ n: (g.kind === 'theme' ? '' : g.book + ' ') + g.name + (g.kind === 'theme' ? '' : g.kind === 'xie' ? ' 写字' : ' 识字'), s: p.stats[g.key] }))
       .filter(x => x.s && x.s.total >= 3)
       .map(x => ({ n: x.n, r: x.s.right / x.s.total }))
       .sort((a, b) => a.r - b.r);
@@ -1489,39 +1635,34 @@
       (w.r >= 0.8 ? 'var(--green)' : w.r >= 0.6 ? 'var(--brand)' : 'var(--red)') + '">' +
       Math.round(w.r * 100) + '%</span></div>';
     document.getElementById('report-card').innerHTML = rows.map(r =>
-      '<div class="list-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>').join('') +
+      '<div class="list-row"><span class="k">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>').join('') +
       (weak.length ? '<div style="margin-top:12px;font-size:13px;color:var(--ink2)">各关正确率（低→高）：</div>' +
         weak.map(w => rateRow(w, '')).join('') : '') +
       (hzWeak.length ? '<div style="margin-top:12px;font-size:13px;color:var(--ink2)">认字按单元正确率（低→高）：</div>' +
         hzWeak.map(w => rateRow(w, '')).join('') : '');
-    /* 可重练的错题：凭据齐全的那些。老记录（加 _src 之前存的）没有凭据，练不了。 */
-    const redoable = p.wrong.filter(w => w.src && rebuildWrong([w]).length).slice(0, 10);
-    // 错题本
     const wb = document.getElementById('wrongbook-card');
     if (!p.wrong.length) {
       wb.innerHTML = '<div class="empty-tip">还没有错题，继续保持 👍</div>';
     } else {
-      wb.innerHTML = p.wrong.slice(0, 12).map(w =>
-        '<div class="list-row"><span class="k">' + w.q + '<br><span style="color:var(--red);font-size:12px">你写的：' + (w.you || '—') + '</span></span>' +
-        '<span class="v">' + w.a + '</span></div>').join('') +
+      const ready = reviewable(p.wrong);
+      const pending = ready.filter(w => !w.reviewed);
+      const batch = (pending.length ? pending : ready).slice(0, 10);
+      const order = [...pending, ...ready.filter(w => w.reviewed), ...p.wrong.filter(w => !ready.includes(w))];
+      wb.innerHTML = '<b>待复习 ' + pending.length + ' 道 · 重练答对 ' + (ready.length - pending.length) + ' 道</b>' +
         '<div class="btn-row">' +
-          (redoable.length ? '<button class="btn green sm" id="wb-redo">🎯 再练这 ' + redoable.length + ' 道</button>' : '') +
+          (batch.length ? '<button class="btn green sm" id="wb-redo">🎯 ' + (pending.length ? '再练这 ' : '巩固 ') + batch.length + ' 道</button>' : '') +
           '<button class="btn ghost sm" id="wb-clear">清空错题本</button></div>' +
-        (redoable.length
-          ? '<div style="font-size:12px;color:var(--ink3);line-height:1.6;margin-top:4px">' +
-            /* 🔴 这里不能用 Markdown 的 ** 加粗——innerHTML 不认，星号会原样显示出来
-               （2026-09-18 截图里看见的「**同一个字**」，是给人看的说明文字，不能带符号）。 */
-            '汉字错题出的是<b>同一个字</b>的新题；数学题是每次现出的，练的是<b>同一关</b>的题，不是原来那道。</div>'
-          : '');
-      const c = document.getElementById('wb-clear');
-      if (c) c.onclick = () => { p.wrong = []; save(); openStars(); toast('错题本清空了'); };
-      const rd = document.getElementById('wb-redo');
-      if (rd) rd.onclick = () => {
-        const qs = rebuildWrong(redoable);
-        if (!qs.length) return toast('这些题暂时出不了');
-        sfx.tap();
-        startQuiz({ title: '🎯 再练错题', key: 'wrong_redo', list: qs, backFn: openStars });
+        (batch.length ? '<div class="review-note">汉字和数字练原字，数学和口诀换同类题。答对后保留原记录。</div>' : '') +
+        order.map(w => '<div class="list-row"><span class="k">' + esc(w.q) +
+          '<br><span class="mistake">你的答案 ' + esc(w.you || '—') + '</span></span>' +
+          '<span class="v">' + esc(w.a) + '<div class="review-note">' +
+          (!ready.includes(w) ? '旧题仅供回看' : w.reviewed ? '✅ 已答对' : '待复习') + '</div></span></div>').join('');
+      document.getElementById('wb-clear').onclick = () => {
+        if (!confirm('确定清空「' + KID().name + '」的 ' + p.wrong.length + ' 道错题记录吗？学习成绩会保留。')) return;
+        p.wrong = []; save(); openStars(); toast('错题本清空了');
       };
+      const rd = document.getElementById('wb-redo');
+      if (rd) rd.onclick = () => { sfx.tap(); startReview(batch, openStars); };
     }
 
     document.getElementById('set-goal').textContent = S.goal;
@@ -1531,6 +1672,7 @@
 
   /* ═══════════ 游戏乐园（边玩边学 · 每日上限防沉迷） ═══════════ */
   function openGames() {
+    if (!gateInfo().open) return goHome();
     const G = window.HMGames;
     if (!G) { toast('游戏还没加载好'); return; }
     const p = ME(); gameDayRoll();
@@ -1552,7 +1694,7 @@
         '<div class="gc-tag">' + g.tag + '</div>';
       el.onclick = () => {
         sfx.tap();
-        if (!ok) { toast('这个游戏适合' + (S.cur === 'er' ? '哥哥' : '弟弟') + '玩哦'); return; }
+        if (!ok) { toast('这个游戏适合' + (S.cur === 'er' ? '姐姐' : '弟弟') + '玩哦'); return; }
         G.launch(g.id);
       };
       grid.appendChild(el);
@@ -1563,6 +1705,7 @@
 
   /* ─────────── 家长设置（算术验证进入 → 调档位） ─────────── */
   let PARENT_LOCK = null;
+  let returnFromParent;
   function newParentQ() {
     const x = 3 + Math.floor(Math.random() * 7), y = 3 + Math.floor(Math.random() * 7);
     PARENT_LOCK = { ans: x + y, ok: (PARENT_LOCK && PARENT_LOCK.ok) || false };
@@ -1571,21 +1714,22 @@
     const err = document.getElementById('parent-err'); if (err) err.classList.add('hide');
   }
   function openParent() {
+    returnFromParent = curScreen === 'screen-games' ? openGames : goHome;
     newParentQ();
     document.getElementById('parent-lock').classList.remove('hide');
     document.getElementById('parent-body').classList.add('hide');
     document.getElementById('parent-unlock').onclick = () => { sfx.tap(); parentUnlock(); };
-    document.getElementById('parent-back').onclick = () => { sfx.tap(); openGames(); };
+    document.getElementById('parent-back').onclick = () => { sfx.tap(); returnFromParent(); };
     showScreen('screen-parent');
   }
   function parentUnlock() {
-    const v = parseInt(document.getElementById('parent-ans').value, 10);
+    const v = document.getElementById('parent-ans').valueAsNumber;
     if (v === PARENT_LOCK.ans) {
       PARENT_LOCK.ok = true; sfx.ok();
       document.getElementById('parent-lock').classList.add('hide');
       document.getElementById('parent-body').classList.remove('hide');
       renderParent();
-    } else { sfx.no(); document.getElementById('parent-err').classList.remove('hide'); newParentQ(); }
+    } else { sfx.no(); newParentQ(); document.getElementById('parent-err').classList.remove('hide'); }
   }
   function chips(name, opts, cur) {
     return '<div class="chips">' + opts.map(o =>
@@ -1598,19 +1742,18 @@
     const cfg = gameCfg();
     const body = document.getElementById('parent-body');
     body.innerHTML =
-      sect('① 每天最多玩多久', '防沉迷硬顶，到点自动停') + chips('dailyCapMin', [15,20,30,45,60].map(v=>({v,t:v+' 分钟'})), cfg.dailyCapMin) + '</div>' +
+      sect('① 每天最多玩多久', '到点自动停') + chips('dailyCapMin', [15,20,30,45,60].map(v=>({v,t:v+' 分钟'})), cfg.dailyCapMin) + '</div>' +
       sect('② 单次最长', '一次进去最多玩多久，到点提醒休息') + chips('sessionMin', [5,10,15,20].map(v=>({v,t:v+' 分钟'})), cfg.sessionMin) + '</div>' +
       /* ③④⑤ 是 2026-09-20 老曾要的"先学习再玩"：门槛每天重算，这里只调数字 */
-      sect('③ 学多久才给开门', '算术验证只有家长过得了；每天重新挣一次') +
+      sect('③ 每天累计学习', '学够时间或闯过指定的关卡，任选一种即可进入游戏乐园。') +
         chips('unlockMin', [15,21,30].map(v=>({v,t:v+' 分钟'})), cfg.unlockMin) + '</div>' +
-      sect('④ 或者：今天闯过几关也开门', '同一关刷两遍只算一次；认字闯关每轮算一关') +
+      sect('④ 每天闯关目标', '同一数学关卡只算一次，认字闯关每轮算一关。') +
         '<div class="set-row"><span class="set-lb">🚀 大宝</span>' +
         chips('unlockLvDa', [1,2,3].map(v=>({v,t:v+' 关'})), cfg.unlockLvDa) + '</div>' +
         '<div class="set-row"><span class="set-lb">🐣 二宝</span>' +
         chips('unlockLvEr', [1,2,3].map(v=>({v,t:v+' 关'})), cfg.unlockLvEr) + '</div>' +
-        '<p class="foot-note" style="margin-top:6px">🔴 二宝默认只要 1 关：他 3 岁半坐不住 21 分钟，' +
-        '只卡分钟数等于游戏对他永远锁着（这个坑今天上午刚填过）。</p></div>' +
-      sect('⑤ 今天就让他玩', '今天没学够、但你就是要让他玩时用这个') +
+        '<p class="foot-note" style="margin-top:6px">两个孩子各算各的，每天重新开始。</p></div>' +
+      sect('⑤ 今天直接开门', '只对当前孩子生效，游戏时长限制仍然有效。') +
         '<button class="btn primary" id="gate-open-now">给「' + KID().name + '」今天开一次门 🎮</button></div>' +
       '<div class="btn-row" style="margin-top:16px"><button class="btn primary" id="parent-done">✅ 保存并返回</button></div>';
     body.querySelectorAll('[data-cfg]').forEach(btn => {
@@ -1622,7 +1765,7 @@
     });
     const nowBtn = document.getElementById('gate-open-now');
     if (nowBtn) nowBtn.onclick = () => { gateForceOpen(); sfx.ok(); toast('今天给「' + KID().name + '」开门啦 🎮'); renderParent(); };
-    document.getElementById('parent-done').onclick = () => { sfx.ok(); save(); openGames(); };
+    document.getElementById('parent-done').onclick = () => { sfx.ok(); save(); returnFromParent(); };
   }
 
   /* ═══════════ 事件绑定 ═══════════ */
@@ -1670,6 +1813,7 @@
     document.getElementById('rs-again').onclick = () => {
       sfx.tap();
       const cfg = Q.cfg;
+      if (cfg.key === 'wrong_redo') return startReview(Q.list.map(q => q._review), cfg.backFn);
       startQuiz(cfg);
     };
 

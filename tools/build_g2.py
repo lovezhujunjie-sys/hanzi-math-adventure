@@ -70,7 +70,7 @@ def main():
 
     L = []
     L.append('/* ' + '═' * 62)
-    L.append('   HANZI_G2 —— 部编版小学二年级生字表（曾麟轩用）')
+    L.append('   HANZI_G2 —— 部编版小学二年级生字表')
     L.append('   🔴 由 tools/build_g2.py 从 tmp/g2_hanzi.json 生成，不要手改这个文件。')
     L.append('   🔴 数据格式：[汉字, 拼音, 组词1, 组词2]——用数组不用对象，')
     L.append('      1100 多个字，省下来的每一字节都是孩子手机上少等的一毫秒。')

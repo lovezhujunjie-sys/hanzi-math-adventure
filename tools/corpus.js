@@ -17,6 +17,10 @@ function stripJsComments(s) {
   while (i < s.length) {
     const c = s[i], c2 = s.slice(i, i + 2);
     if (st === null) {
+      // 转义函数里的 /"/g 是正则，不是引号开头。误判会把后面的注释当成屏幕文字。
+      if (c === '/' && (s[i+1] === '"' || s[i+1] === "'") && s[i+2] === '/') {
+        out += '/x/'; i += 3; continue;
+      }
       if (c2 === '//') { const j = s.indexOf('\n', i); i = j < 0 ? s.length : j; continue; }
       if (c2 === '/*') { const j = s.indexOf('*/', i); i = j < 0 ? s.length : j + 2; continue; }
       if (c === '"' || c === "'" || c === '`') { st = c; out += c; i++; continue; }
